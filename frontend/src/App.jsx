@@ -13,18 +13,24 @@ import "./App.css";
 export default function App() {
   const [discounts, setDiscounts] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [rowResults, setRowResults] = useState({});
   const [deactivatedIds, setDeactivatedIds] = useState([]);
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [error, setError] = useState("");
-  const resultTimers = useRef(new Map());
+  const [successMessage, setSuccessMessage] = useState("");
+  const [isSuccessMessageExiting, setIsSuccessMessageExiting] = useState(false);
+  const successTimer = useRef(null);
+  const successExitTimer = useRef(null);
 
-  useEffect(() => () => {
-    resultTimers.current.forEach((timer) => window.clearTimeout(timer));
-  }, []);
+  useEffect(
+    () => () => {
+      window.clearTimeout(successTimer.current);
+      window.clearTimeout(successExitTimer.current);
+    },
+    []
+  );
 
   async function loadAll() {
     setError("");
@@ -39,11 +45,29 @@ export default function App() {
       setSelectedIds((prev) =>
         prev.filter((id) => discountList.some((d) => d.id === id))
       );
+      return "";
     } catch (err) {
       setError(err.message);
+      return err.message;
     } finally {
       setLoading(false);
     }
+  }
+
+  function showSuccessMessage(message) {
+    window.clearTimeout(successTimer.current);
+    window.clearTimeout(successExitTimer.current);
+    setSuccessMessage(message);
+    setIsSuccessMessageExiting(false);
+    successTimer.current = window.setTimeout(() => {
+      setIsSuccessMessageExiting(true);
+      successExitTimer.current = window.setTimeout(() => {
+        setSuccessMessage("");
+        setIsSuccessMessageExiting(false);
+        successTimer.current = null;
+        successExitTimer.current = null;
+      }, 350);
+    }, 30000);
   }
 
   useEffect(() => {
@@ -100,30 +124,27 @@ export default function App() {
     setError("");
     try {
       const results = await bulkDeactivateApi(selectedIds);
-      const nextResults = { ...rowResults };
-      const succeededIds = [];
-      for (const r of results) {
-        nextResults[r.id] = r;
-        if (r.success) {
-          succeededIds.push(r.id);
-          const currentTimer = resultTimers.current.get(r.id);
-          if (currentTimer) window.clearTimeout(currentTimer);
-          const timer = window.setTimeout(() => {
-            setRowResults((prev) => {
-              if (prev[r.id] !== r) return prev;
-              const updated = { ...prev };
-              delete updated[r.id];
-              return updated;
-            });
-            resultTimers.current.delete(r.id);
-          }, 30000);
-          resultTimers.current.set(r.id, timer);
-        }
+      const successfulResults = results.filter((result) => result.success);
+      const failedResults = results.filter((result) => !result.success);
+      const succeededIds = successfulResults.map((result) => result.id);
+
+      if (successfulResults.length > 0) {
+        const message =
+          successfulResults.length === 1
+            ? successfulResults[0].message || "Discount deactivated successfully."
+            : `${successfulResults.length} discounts deactivated successfully.`;
+        showSuccessMessage(message);
       }
-      setRowResults(nextResults);
+
       setDeactivatedIds((prev) => [...new Set([...prev, ...succeededIds])]);
       setSelectedIds((prev) => prev.filter((id) => !succeededIds.includes(id)));
-      await loadAll();
+      const refreshError = await loadAll();
+      if (failedResults.length > 0) {
+        const resultError = failedResults
+          .map((result) => result.message || "Failed to deactivate a discount.")
+          .join(" ");
+        setError([resultError, refreshError].filter(Boolean).join(" "));
+      }
       setModalOpen(false);
     } catch (err) {
       setError(err.message);
@@ -171,12 +192,20 @@ export default function App() {
             {error}
           </div>
         )}
+        {successMessage && (
+          <div
+            className={`success-banner${isSuccessMessageExiting ? " is-exiting" : ""}`}
+            role="status"
+          >
+            <span aria-hidden="true">✓</span>
+            {successMessage}
+          </div>
+        )}
 
         <DiscountTable
           discounts={discounts}
           loading={loading}
           selectedIds={selectedIds}
-          rowResults={rowResults}
           deactivatedIds={deactivatedIds}
           onToggleOne={handleToggleOne}
           onToggleAll={handleToggleAll}

@@ -2,7 +2,6 @@ export default function DiscountTable({
   discounts,
   loading,
   selectedIds,
-  rowResults,
   deactivatedIds,
   onToggleOne,
   onToggleAll,
@@ -42,13 +41,12 @@ export default function DiscountTable({
             <th>Code</th>
             <th>Type</th>
             <th>Status</th>
-            <th>Result</th>
           </tr>
         </thead>
         <tbody>
           {loading ? (
             <tr>
-              <td colSpan="6">
+              <td colSpan="5">
                 <div className="table-state">
                   <span className="spinner" />
                   Loading discounts...
@@ -57,7 +55,7 @@ export default function DiscountTable({
             </tr>
           ) : discounts.length === 0 ? (
             <tr>
-              <td colSpan="6">
+              <td colSpan="5">
                 <div className="table-state empty-state">
                   <span className="empty-icon">#</span>
                   <strong>No discount codes found</strong>
@@ -68,7 +66,6 @@ export default function DiscountTable({
           ) : (
             discounts.map((d) => {
               const isChecked = selectedIds.includes(d.id);
-              const result = rowResults[d.id];
               const status = String(d.status || "").toUpperCase();
               const isSelectable =
                 status === "ACTIVE" && !deactivatedIds.includes(d.id);
@@ -98,16 +95,6 @@ export default function DiscountTable({
                       <span className="status-dot" />
                       {d.status}
                     </span>
-                  </td>
-                  <td>
-                    {result ? (
-                      <span className={`result-badge ${result.success ? "success" : "failed"}`}>
-                        <span>{result.success ? "✓" : "×"}</span>
-                        {result.message}
-                      </span>
-                    ) : (
-                      <span className="result-empty">—</span>
-                    )}
                   </td>
                 </tr>
               );

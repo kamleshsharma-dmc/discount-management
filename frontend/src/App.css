@@ -142,6 +142,39 @@
   font-size: 12px;
 }
 
+.success-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 16px 28px 0;
+  padding: 11px 14px;
+  border: 1px solid #bbebd2;
+  border-radius: 10px;
+  color: #157653;
+  background: #f0fbf5;
+  font-size: 14px;
+  font-weight: 650;
+  animation: success-banner-in 220ms ease-out;
+  transition: opacity 350ms ease, transform 350ms ease;
+}
+
+.success-banner.is-exiting {
+  opacity: 0;
+  transform: translateY(-8px);
+}
+
+.success-banner span {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #3d9b76;
+  font-size: 12px;
+}
+
 .table-scroll {
   overflow-x: auto;
   padding: 12px 18px 18px;
@@ -294,8 +327,7 @@
 }
 
 .type-badge,
-.status-badge,
-.result-badge {
+.status-badge {
   display: inline-flex;
   align-items: center;
   border-radius: 999px;
@@ -333,41 +365,6 @@
   border-radius: 50%;
   background: currentColor;
   box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.75);
-}
-
-.result-badge {
-  gap: 6px;
-  max-width: 220px;
-  padding: 6px 9px;
-}
-
-.result-badge.success {
-  color: #157653;
-  background: #edf8f3;
-}
-
-.result-badge.failed {
-  color: #bc3636;
-  background: #fff0ef;
-}
-
-.result-badge > span {
-  width: 17px;
-  height: 17px;
-  display: grid;
-  flex: 0 0 auto;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  font-size: 12px;
-  line-height: 1;
-}
-
-.result-badge.success > span { background: #3d9b76; }
-.result-badge.failed > span { background: #dc5a50; }
-
-.result-empty {
-  color: #c1c5cf;
 }
 
 .table-state {
@@ -595,6 +592,11 @@
   from { opacity: 0; }
 }
 
+@keyframes success-banner-in {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 @keyframes modal-in {
   from { opacity: 0; transform: translateY(8px) scale(0.98); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -620,7 +622,8 @@
     justify-content: center;
   }
 
-  .error-banner {
+  .error-banner,
+  .success-banner {
     margin-inline: 20px;
   }
 
