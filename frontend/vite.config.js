@@ -7,7 +7,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       "/api": {
-        target: "https://discount-management-5d04rot2j-kamleshsharma-2242.vercel.app",
+        target: "https://discount-management.onrender.com",
         changeOrigin: true,
       },
     },
