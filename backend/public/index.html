@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bulk Discount Manager</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #f6f6f7; color: #202223; }
+    .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+    button { padding: 8px 14px; border-radius: 6px; border: 1px solid #c9cccf; background: #fff; cursor: pointer; font-weight: 500; }
+    button.danger { background: #d82c0d; color: #fff; border-color: #d82c0d; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e1e3e5; font-size: 14px; }
+    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+    .active { background: #aee9d1; color: #0b4f32; }
+    .other { background: #e4e5e7; color: #4a4d52; }
+    .ok { color: #0b6e43; font-weight: 600; }
+    .err { color: #b91c1c; font-weight: 600; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; }
+    .modal { background: #fff; padding: 20px; border-radius: 10px; max-width: 420px; width: 90%; }
+    .log-list { list-style: none; padding: 0; margin: 0; font-size: 13px; }
+    .log-list li { padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="toolbar">
+      <h2 style="margin:0;">Bulk Discount Code Deactivator</h2>
+      <div>
+        <button id="refreshBtn">Refresh</button>
+        <button id="deactivateBtn" class="danger" disabled>Deactivate Selected (0)</button>
+      </div>
+    </div>
+
+    <div id="alertBox" style="margin-bottom:12px; color:#b91c1c;"></div>
+
+    <table>
+      <thead>
+        <tr>
+          <th><input type="checkbox" id="selectAll" /></th>
+          <th>Discount Name</th>
+          <th>Code</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Result</th>
+        </tr>
+      </thead>
+      <tbody id="discountBody">
+        <tr><td colspan="6">Loading discounts...</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="toolbar">
+      <h3 style="margin:0;">Activity Log</h3>
+      <button id="clearLogBtn">Clear Log</button>
+    </div>
+    <ul id="activityLog" class="log-list"></ul>
+  </div>
+
+  <div id="confirmModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 style="margin-top:0;">Confirm Bulk Deactivation</h3>
+      <p id="confirmText"></p>
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+        <button id="cancelModalBtn">Cancel</button>
+        <button id="confirmDeactivateBtn" class="danger">Yes, Deactivate</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let discounts = [];
+    let selectedIds = new Set();
+    const rowResults = new Map();
+
+    const discountBody = document.getElementById("discountBody");
+    const selectAllEl = document.getElementById("selectAll");
+    const deactivateBtn = document.getElementById("deactivateBtn");
+    const refreshBtn = document.getElementById("refreshBtn");
+    const alertBox = document.getElementById("alertBox");
+    const modal = document.getElementById("confirmModal");
+    const confirmText = document.getElementById("confirmText");
+    const activityLogEl = document.getElementById("activityLog");
+
+    function renderLogs(logs) {
+      if (!logs.length) {
+        activityLogEl.innerHTML = "<li>No deactivation activity recorded yet.</li>";
+        return;
+      }
+      activityLogEl.innerHTML = logs.map((l) => `
+        <li>
+          <strong>[${new Date(l.time).toLocaleString()}]</strong> ${l.name} (<code>${l.code}</code>) —
+          <span class="${l.success ? "ok" : "err"}">${l.success ? "SUCCESS" : "FAILED"}</span>: ${l.message}
+        </li>
+      `).join("");
+    }
+
+    async function fetchActivityLog() {
+      const res = await fetch("/api/activity-log");
+      const data = await res.json();
+      renderLogs(data.logs || []);
+    }
+
+    function updateSelectionUI() {
+      deactivateBtn.textContent = `Deactivate Selected (${selectedIds.size})`;
+      deactivateBtn.disabled = selectedIds.size === 0;
+      selectAllEl.checked = discounts.length > 0 && selectedIds.size === discounts.length;
+    }
+
+    function renderTable() {
+      if (!discounts.length) {
+        discountBody.innerHTML = `<tr><td colspan="6">No code discounts found.</td></tr>`;
+        updateSelectionUI();
+        return;
+      }
+
+      discountBody.innerHTML = discounts.map((d) => {
+        const checked = selectedIds.has(d.id) ? "checked" : "";
+        const badgeClass = d.status === "ACTIVE" ? "active" : "other";
+        const r = rowResults.get(d.id);
+        const resultHtml = r
+          ? `<span class="${r.success ? "ok" : "err"}">${r.success ? "✓ " : "✕ "}${r.message}</span>`
+          : "—";
+
+        return `
+          <tr>
+            <td><input type="checkbox" class="row-check" data-id="${d.id}" ${checked} /></td>
+            <td>${d.name}</td>
+            <td><code>${d.code}</code></td>
+            <td>${d.type}</td>
+            <td><span class="badge ${badgeClass}">${d.status}</span></td>
+            <td>${resultHtml}</td>
+          </tr>
+        `;
+      }).join("");
+
+      document.querySelectorAll(".row-check").forEach((cb) => {
+        cb.addEventListener("change", (e) => {
+          const id = e.target.dataset.id;
+          if (e.target.checked) selectedIds.add(id);
+          else selectedIds.delete(id);
+          updateSelectionUI();
+        });
+      });
+
+      updateSelectionUI();
+    }
+
+    async function fetchDiscounts() {
+      alertBox.textContent = "";
+      try {
+        const res = await fetch("/api/discounts");
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Failed to load discounts");
+        discounts = data.discounts || [];
+        selectedIds = new Set([...selectedIds].filter((id) => discounts.some((d) => d.id === id)));
+        renderTable();
+      } catch (err) {
+        alertBox.textContent = err.message;
+        discountBody.innerHTML = `<tr><td colspan="6">Error loading discounts.</td></tr>`;
+      }
+    }
+
+    selectAllEl.addEventListener("change", (e) => {
+      selectedIds = e.target.checked ? new Set(discounts.map((d) => d.id)) : new Set();
+      renderTable();
+    });
+
+    deactivateBtn.addEventListener("click", () => {
+      confirmText.textContent = `Deactivate ${selectedIds.size} selected discount code(s)?`;
+      modal.style.display = "flex";
+    });
+
+    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+
+    document.getElementById("confirmDeactivateBtn").addEventListener("click", async () => {
+      modal.style.display = "none";
+      const ids = [...selectedIds];
+      if (!ids.length) return;
+
+      deactivateBtn.disabled = true;
+      alertBox.textContent = "";
+
+      try {
+        const res = await fetch("/api/discounts/bulk-deactivate", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ ids }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Bulk deactivation failed");
+
+        for (const r of data.results || []) {
+          rowResults.set(r.id, r);
+        }
+
+        await Promise.all([fetchDiscounts(), fetchActivityLog()]);
+      } catch (err) {
+        alertBox.textContent = err.message;
+        updateSelectionUI();
+      }
+    });
+
+    refreshBtn.addEventListener("click", fetchDiscounts);
+    document.getElementById("clearLogBtn").addEventListener("click", async () => {
+      await fetch("/api/activity-log", { method: "DELETE" });
+      await fetchActivityLog();
+    });
+
+    fetchDiscounts();
+    fetchActivityLog();
+  </script>
+</body>
+</html>
