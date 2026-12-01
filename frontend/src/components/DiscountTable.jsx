@@ -6,19 +6,30 @@ export default function DiscountTable({
   loading,
   selectedIds,
   discountFilter,
+  searchTerm,
   onToggleOne,
   onToggleAll,
 }) {
   const [pageState, setPageState] = useState({
     filter: discountFilter,
+    searchTerm,
     page: 1,
   });
   const paginationRef = useRef(null);
   const previousPaginationTop = useRef(null);
   const currentPage =
-    pageState.filter === discountFilter ? pageState.page : 1;
+    pageState.filter === discountFilter && pageState.searchTerm === searchTerm
+      ? pageState.page
+      : 1;
+  const normalizedSearch = searchTerm.trim().toLowerCase();
   const visibleDiscounts = discounts.filter((discount) => {
     const status = String(discount.status).toUpperCase();
+    const matchesSearch =
+      !normalizedSearch ||
+      [discount.name, discount.code, discount.type].some((value) =>
+        String(value || "").toLowerCase().includes(normalizedSearch)
+      );
+    if (!matchesSearch) return false;
     if (discountFilter === "active") {
       return status === "ACTIVE" && selectedIds.includes(discount.id);
     }
@@ -49,7 +60,7 @@ export default function DiscountTable({
     previousPaginationTop.current = paginationRef.current
       ? paginationRef.current.getBoundingClientRect().top
       : null;
-    setPageState({ filter: discountFilter, page: nextPage });
+    setPageState({ filter: discountFilter, searchTerm, page: nextPage });
   }
 
   useLayoutEffect(() => {
@@ -85,7 +96,7 @@ export default function DiscountTable({
               </label>
             </th>
             <th>Discount Name</th>
-            <th>Code</th>
+            <th>Discount Code</th>
             <th>Type</th>
             <th>Status</th>
           </tr>
@@ -109,10 +120,14 @@ export default function DiscountTable({
                     {discountFilter === "active"
                       ? "No active discounts found"
                       : discountFilter === "deactive"
-                        ? "No unchecked discounts found"
+                        ? "No deactive discounts found"
                         : "No discount codes found"}
                   </strong>
-                  {discountFilter === "all" && <small>Try refreshing the list.</small>}
+                  {normalizedSearch ? (
+                    <small>Try a different search.</small>
+                  ) : (
+                    discountFilter === "all" && <small>Try refreshing the list.</small>
+                  )}
                 </div>
               </td>
             </tr>
