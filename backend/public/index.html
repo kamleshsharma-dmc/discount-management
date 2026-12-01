@@ -1,220 +1,833 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Bulk Discount Manager</title>
+
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; margin: 24px; background: #f6f6f7; color: #202223; }
-    .card { background: #fff; border-radius: 10px; padding: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); margin-bottom: 20px; }
-    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
-    button { padding: 8px 14px; border-radius: 6px; border: 1px solid #c9cccf; background: #fff; cursor: pointer; font-weight: 500; }
-    button.danger { background: #d82c0d; color: #fff; border-color: #d82c0d; }
-    button:disabled { opacity: 0.5; cursor: not-allowed; }
-    table { width: 100%; border-collapse: collapse; }
-    th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #e1e3e5; font-size: 14px; }
-    .badge { padding: 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
-    .active { background: #aee9d1; color: #0b4f32; }
-    .other { background: #e4e5e7; color: #4a4d52; }
-    .ok { color: #0b6e43; font-weight: 600; }
-    .err { color: #b91c1c; font-weight: 600; }
-    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.45); display: none; align-items: center; justify-content: center; }
-    .modal { background: #fff; padding: 20px; border-radius: 10px; max-width: 420px; width: 90%; }
-    .log-list { list-style: none; padding: 0; margin: 0; font-size: 13px; }
-    .log-list li { padding: 8px 0; border-bottom: 1px solid #f0f0f0; }
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: system-ui, sans-serif;
+      margin: 24px;
+      background: #f6f6f7;
+      color: #202223;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 20px;
+      margin-bottom: 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,.08);
+    }
+
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+
+    button {
+      padding: 9px 14px;
+      border-radius: 6px;
+      border: 1px solid #c9cccf;
+      background: #fff;
+      cursor: pointer;
+      font-weight: 500;
+    }
+
+    button.danger {
+      background: #d82c0d;
+      color: #fff;
+      border-color: #d82c0d;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      min-width: 700px;
+      border-collapse: collapse;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 12px;
+      border-bottom: 1px solid #e1e3e5;
+      font-size: 14px;
+    }
+
+    th {
+      background: #fafafa;
+    }
+
+    .badge {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .active {
+      background: #aee9d1;
+      color: #0b4f32;
+    }
+
+    .other {
+      background: #e4e5e7;
+      color: #4a4d52;
+    }
+
+    .ok {
+      color: #0b6e43;
+      font-weight: 600;
+    }
+
+    .err {
+      color: #b91c1c;
+      font-weight: 600;
+    }
+
+    .alert {
+      margin-bottom: 12px;
+      color: #b91c1c;
+      font-size: 14px;
+    }
+
+    .success-alert {
+      color: #0b6e43;
+    }
+
+    .muted {
+      color: #6d7175;
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal {
+      background: #fff;
+      padding: 22px;
+      border-radius: 10px;
+      max-width: 420px;
+      width: 100%;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .log-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+      font-size: 13px;
+    }
+
+    .log-list li {
+      padding: 10px 0;
+      border-bottom: 1px solid #f0f0f0;
+      overflow-wrap: anywhere;
+    }
+
+    @media (max-width: 600px) {
+      body {
+        margin: 12px;
+      }
+
+      .card {
+        padding: 14px;
+      }
+    }
   </style>
 </head>
+
 <body>
+
+  <!-- Discount Listing -->
   <div class="card">
+
     <div class="toolbar">
       <h2 style="margin:0;">Bulk Discount Code Deactivator</h2>
+
       <div>
         <button id="refreshBtn">Refresh</button>
-        <button id="deactivateBtn" class="danger" disabled>Deactivate Selected (0)</button>
+
+        <button id="deactivateBtn" class="danger" disabled>
+          Deactivate Selected (0)
+        </button>
       </div>
     </div>
 
-    <div id="alertBox" style="margin-bottom:12px; color:#b91c1c;"></div>
+    <div id="alertBox" class="alert" role="status" aria-live="polite"></div>
 
-    <table>
-      <thead>
-        <tr>
-          <th><input type="checkbox" id="selectAll" /></th>
-          <th>Discount Name</th>
-          <th>Code</th>
-          <th>Type</th>
-          <th>Status</th>
-          <th>Result</th>
-        </tr>
-      </thead>
-      <tbody id="discountBody">
-        <tr><td colspan="6">Loading discounts...</td></tr>
-      </tbody>
-    </table>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <input
+                type="checkbox"
+                id="selectAll"
+                aria-label="Select all active discounts"
+              />
+            </th>
+            <th>Discount Name</th>
+            <th>Code</th>
+            <th>Type</th>
+            <th>Status</th>
+            <th>Result</th>
+          </tr>
+        </thead>
+
+        <tbody id="discountBody">
+          <tr>
+            <td colspan="6">Loading discounts...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
   </div>
 
+  <!-- Activity Log -->
   <div class="card">
+
     <div class="toolbar">
       <h3 style="margin:0;">Activity Log</h3>
+
       <button id="clearLogBtn">Clear Log</button>
     </div>
-    <ul id="activityLog" class="log-list"></ul>
+
+    <ul id="activityLog" class="log-list">
+      <li>Loading activity logs...</li>
+    </ul>
+
   </div>
 
-  <div id="confirmModal" class="modal-backdrop">
+  <!-- Confirmation Modal -->
+  <div
+    id="confirmModal"
+    class="modal-backdrop"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+  >
     <div class="modal">
-      <h3 style="margin-top:0;">Confirm Bulk Deactivation</h3>
+
+      <h3 id="modalTitle">Confirm Bulk Deactivation</h3>
+
       <p id="confirmText"></p>
-      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:16px;">
+
+      <div class="modal-actions">
         <button id="cancelModalBtn">Cancel</button>
-        <button id="confirmDeactivateBtn" class="danger">Yes, Deactivate</button>
+
+        <button id="confirmDeactivateBtn" class="danger">
+          Yes, Deactivate
+        </button>
       </div>
+
     </div>
   </div>
 
   <script>
+    // --------------------------------
+    // Application State
+    // --------------------------------
+
     let discounts = [];
-    let selectedIds = new Set();
+
+    const selectedIds = new Set();
     const rowResults = new Map();
+
+    let loadingDiscounts = false;
+    let processing = false;
+
+    // --------------------------------
+    // DOM Elements
+    // --------------------------------
 
     const discountBody = document.getElementById("discountBody");
     const selectAllEl = document.getElementById("selectAll");
     const deactivateBtn = document.getElementById("deactivateBtn");
     const refreshBtn = document.getElementById("refreshBtn");
     const alertBox = document.getElementById("alertBox");
+
     const modal = document.getElementById("confirmModal");
     const confirmText = document.getElementById("confirmText");
+
+    const confirmDeactivateBtn =
+      document.getElementById("confirmDeactivateBtn");
+
     const activityLogEl = document.getElementById("activityLog");
 
-    function renderLogs(logs) {
-      if (!logs.length) {
-        activityLogEl.innerHTML = "<li>No deactivation activity recorded yet.</li>";
-        return;
-      }
-      activityLogEl.innerHTML = logs.map((l) => `
-        <li>
-          <strong>[${new Date(l.time).toLocaleString()}]</strong> ${l.name} (<code>${l.code}</code>) —
-          <span class="${l.success ? "ok" : "err"}">${l.success ? "SUCCESS" : "FAILED"}</span>: ${l.message}
-        </li>
-      `).join("");
+    // --------------------------------
+    // Helper Functions
+    // --------------------------------
+
+    function normalizeStatus(status) {
+      return String(status || "").toUpperCase();
     }
 
-    async function fetchActivityLog() {
-      const res = await fetch("/api/activity-log");
-      const data = await res.json();
-      renderLogs(data.logs || []);
+    // ACTIVE discounts can be deactivated.
+    // EXPIRED discounts are automatically selected and remain checked.
+    function getEligibleDiscounts() {
+      return discounts.filter(d =>
+        ["ACTIVE", "EXPIRED"].includes(normalizeStatus(d.status))
+      );
     }
+
+    function getSelectedActiveDiscounts() {
+      return discounts.filter(d =>
+        normalizeStatus(d.status) === "ACTIVE" && selectedIds.has(d.id)
+      );
+    }
+
+    function setAlert(message, success = false) {
+      alertBox.textContent = message;
+      alertBox.className = success
+        ? "alert success-alert"
+        : "alert";
+    }
+
+    function createTextElement(tag, text, className = "") {
+      const element = document.createElement(tag);
+      element.textContent = text ?? "";
+
+      if (className) {
+        element.className = className;
+      }
+
+      return element;
+    }
+
+    async function apiRequest(url, options = {}) {
+      const response = await fetch(url, options);
+
+      let data;
+
+      try {
+        data = await response.json();
+      } catch {
+        throw new Error("Invalid server response");
+      }
+
+      if (!response.ok) {
+        throw new Error(data.error || "Something went wrong");
+      }
+
+      return data;
+    }
+
+    // --------------------------------
+    // Selection UI
+    // --------------------------------
 
     function updateSelectionUI() {
-      deactivateBtn.textContent = `Deactivate Selected (${selectedIds.size})`;
-      deactivateBtn.disabled = selectedIds.size === 0;
-      selectAllEl.checked = discounts.length > 0 && selectedIds.size === discounts.length;
+      const eligibleDiscounts = getEligibleDiscounts();
+
+      // The button count includes only ACTIVE discounts that can be deactivated.
+      // EXPIRED discounts stay checked but are never sent to the deactivation API.
+      const activeSelectedCount = getSelectedActiveDiscounts().length;
+
+      const selectedEligibleCount = eligibleDiscounts.filter(d => {
+        const status = normalizeStatus(d.status);
+        return status === "EXPIRED" || selectedIds.has(d.id);
+      }).length;
+
+      deactivateBtn.textContent =
+        `Deactivate Selected (${activeSelectedCount})`;
+
+      deactivateBtn.disabled =
+        processing ||
+        loadingDiscounts ||
+        activeSelectedCount === 0;
+
+      const allSelected =
+        eligibleDiscounts.length > 0 &&
+        selectedEligibleCount === eligibleDiscounts.length;
+
+      selectAllEl.checked = allSelected;
+
+      selectAllEl.indeterminate =
+        selectedEligibleCount > 0 && !allSelected;
+
+      selectAllEl.disabled =
+        processing ||
+        loadingDiscounts ||
+        eligibleDiscounts.length === 0;
+
+      refreshBtn.disabled = processing || loadingDiscounts;
+      document.getElementById("clearLogBtn").disabled = processing;
     }
 
+    // --------------------------------
+    // Render Discount Table
+    // --------------------------------
+
     function renderTable() {
-      if (!discounts.length) {
-        discountBody.innerHTML = `<tr><td colspan="6">No code discounts found.</td></tr>`;
+      discountBody.replaceChildren();
+
+      if (loadingDiscounts) {
+        const row = document.createElement("tr");
+        const cell = createTextElement("td", "Loading discounts...");
+        cell.colSpan = 6;
+        row.appendChild(cell);
+        discountBody.appendChild(row);
+
         updateSelectionUI();
         return;
       }
 
-      discountBody.innerHTML = discounts.map((d) => {
-        const checked = selectedIds.has(d.id) ? "checked" : "";
-        const badgeClass = d.status === "ACTIVE" ? "active" : "other";
-        const r = rowResults.get(d.id);
-        const resultHtml = r
-          ? `<span class="${r.success ? "ok" : "err"}">${r.success ? "✓ " : "✕ "}${r.message}</span>`
-          : "—";
+      if (!discounts.length) {
+        const row = document.createElement("tr");
+        const cell = createTextElement(
+          "td",
+          "No discounts found."
+        );
 
-        return `
-          <tr>
-            <td><input type="checkbox" class="row-check" data-id="${d.id}" ${checked} /></td>
-            <td>${d.name}</td>
-            <td><code>${d.code}</code></td>
-            <td>${d.type}</td>
-            <td><span class="badge ${badgeClass}">${d.status}</span></td>
-            <td>${resultHtml}</td>
-          </tr>
-        `;
-      }).join("");
+        cell.colSpan = 6;
+        row.appendChild(cell);
+        discountBody.appendChild(row);
 
-      document.querySelectorAll(".row-check").forEach((cb) => {
-        cb.addEventListener("change", (e) => {
-          const id = e.target.dataset.id;
-          if (e.target.checked) selectedIds.add(id);
-          else selectedIds.delete(id);
-          updateSelectionUI();
+        updateSelectionUI();
+        return;
+      }
+
+      discounts.forEach(discount => {
+        const id = discount.id;
+        const status = normalizeStatus(discount.status);
+
+        const isEligible = ["ACTIVE", "EXPIRED"].includes(status);
+        // Expired discounts are automatically checked and cannot be unchecked.
+        const isChecked =
+          status === "EXPIRED" || (status === "ACTIVE" && selectedIds.has(id));
+
+        const row = document.createElement("tr");
+
+        // Checkbox
+        const checkboxCell = document.createElement("td");
+        const checkbox = document.createElement("input");
+
+        checkbox.type = "checkbox";
+        checkbox.checked = isChecked;
+        checkbox.disabled = !isEligible || status === "EXPIRED" || processing;
+
+        checkbox.setAttribute(
+          "aria-label",
+          `Select ${discount.name || "discount"}`
+        );
+
+        checkbox.addEventListener("change", () => {
+          // Expired rows are fixed as selected; only ACTIVE rows are user-toggleable.
+          if (status === "EXPIRED") return;
+
+          if (checkbox.checked) {
+            selectedIds.add(id);
+          } else {
+            selectedIds.delete(id);
+          }
+
+          renderTable();
         });
+
+        checkboxCell.appendChild(checkbox);
+
+        // Discount Name
+        const nameCell = createTextElement(
+          "td",
+          discount.name || "-"
+        );
+
+        // Discount Code
+        const codeCell = document.createElement("td");
+        codeCell.appendChild(
+          createTextElement("code", discount.code || "-")
+        );
+
+        // Discount Type
+        const typeCell = createTextElement(
+          "td",
+          discount.type || "-"
+        );
+
+        // Actual Shopify Status
+        const statusCell = document.createElement("td");
+
+        const statusBadge = createTextElement(
+          "span",
+          status || "UNKNOWN",
+          `badge ${status === "ACTIVE" ? "active" : "other"}`
+        );
+
+        statusCell.appendChild(statusBadge);
+
+        // Deactivation Result
+        const resultCell = document.createElement("td");
+        const result = rowResults.get(id);
+
+        if (result) {
+          resultCell.appendChild(
+            createTextElement(
+              "span",
+              `${result.success ? "✓ " : "✕ "}${result.message || (result.success ? "Success" : "Failed")}`,
+              result.success ? "ok" : "err"
+            )
+          );
+        } else {
+          resultCell.textContent = "-";
+        }
+
+        row.append(
+          checkboxCell,
+          nameCell,
+          codeCell,
+          typeCell,
+          statusCell,
+          resultCell
+        );
+
+        discountBody.appendChild(row);
       });
 
       updateSelectionUI();
     }
 
+    // --------------------------------
+    // Fetch Discounts
+    // --------------------------------
+
     async function fetchDiscounts() {
-      alertBox.textContent = "";
+      // This function must also run after bulk processing to refresh Shopify status.
+      loadingDiscounts = true;
+      setAlert("");
+      renderTable();
+
       try {
-        const res = await fetch("/api/discounts");
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Failed to load discounts");
-        discounts = data.discounts || [];
-        selectedIds = new Set([...selectedIds].filter((id) => discounts.some((d) => d.id === id)));
+        const data = await apiRequest("/api/discounts");
+
+        discounts = Array.isArray(data.discounts)
+          ? data.discounts
+          : [];
+
+        // Remove selections for discounts that are no longer ACTIVE/EXPIRED.
+        const eligibleIds = new Set(
+          getEligibleDiscounts().map(d => d.id)
+        );
+
+        for (const id of selectedIds) {
+          if (!eligibleIds.has(id)) {
+            selectedIds.delete(id);
+          }
+        }
+
+        // Automatically select every EXPIRED discount after each fetch/refresh.
+        discounts
+          .filter(d => normalizeStatus(d.status) === "EXPIRED")
+          .forEach(d => selectedIds.add(d.id));
+
+      } catch (error) {
+        discounts = [];
+        selectedIds.clear();
+        setAlert(error.message);
+
+      } finally {
+        loadingDiscounts = false;
         renderTable();
-      } catch (err) {
-        alertBox.textContent = err.message;
-        discountBody.innerHTML = `<tr><td colspan="6">Error loading discounts.</td></tr>`;
       }
     }
 
-    selectAllEl.addEventListener("change", (e) => {
-      selectedIds = e.target.checked ? new Set(discounts.map((d) => d.id)) : new Set();
+    // --------------------------------
+    // Fetch Activity Logs
+    // --------------------------------
+
+    async function fetchActivityLog() {
+      activityLogEl.replaceChildren();
+
+      try {
+        const data = await apiRequest("/api/activity-log");
+
+        const logs = Array.isArray(data.logs)
+          ? data.logs
+          : [];
+
+        if (!logs.length) {
+          activityLogEl.appendChild(
+            createTextElement(
+              "li",
+              "No deactivation activity recorded yet."
+            )
+          );
+          return;
+        }
+
+        logs.forEach(log => {
+          const li = document.createElement("li");
+
+          const date = new Date(log.time);
+
+          const timeText = Number.isNaN(date.getTime())
+            ? "Unknown date"
+            : date.toLocaleString();
+
+          li.appendChild(
+            createTextElement("strong", `[${timeText}] `)
+          );
+
+          li.appendChild(
+            createTextElement("span", log.name || "Unknown discount")
+          );
+
+          li.appendChild(document.createTextNode(" ("));
+
+          li.appendChild(
+            createTextElement("code", log.code || "-")
+          );
+
+          li.appendChild(document.createTextNode(") — "));
+
+          li.appendChild(
+            createTextElement(
+              "span",
+              log.success ? "SUCCESS" : "FAILED",
+              log.success ? "ok" : "err"
+            )
+          );
+
+          li.appendChild(
+            document.createTextNode(
+              `: ${log.message || ""}`
+            )
+          );
+
+          activityLogEl.appendChild(li);
+        });
+
+      } catch (error) {
+        activityLogEl.appendChild(
+          createTextElement("li", error.message, "err")
+        );
+      }
+    }
+
+    // --------------------------------
+    // Select All
+    // --------------------------------
+
+    selectAllEl.addEventListener("change", event => {
+      const eligibleDiscounts = getEligibleDiscounts();
+
+      // EXPIRED discounts remain automatically selected.
+      // Select All only adds/removes ACTIVE discount selections.
+      eligibleDiscounts
+        .filter(d => normalizeStatus(d.status) === "ACTIVE")
+        .forEach(d => {
+          if (event.target.checked) {
+            selectedIds.add(d.id);
+          } else {
+            selectedIds.delete(d.id);
+          }
+        });
+
       renderTable();
     });
 
+    // --------------------------------
+    // Open Confirmation Modal
+    // --------------------------------
+
     deactivateBtn.addEventListener("click", () => {
-      confirmText.textContent = `Deactivate ${selectedIds.size} selected discount code(s)?`;
+      const ids = getSelectedActiveDiscounts().map(d => d.id);
+      const expiredCount = discounts.filter(
+        d => normalizeStatus(d.status) === "EXPIRED"
+      ).length;
+
+      if (!ids.length || processing) return;
+
+      confirmText.textContent =
+        `Are you sure you want to deactivate ${ids.length} selected ACTIVE discount(s)? ` +
+        `${expiredCount} EXPIRED discount(s) are already selected and will not be sent for deactivation.`;
+
+      confirmDeactivateBtn.disabled = false;
       modal.style.display = "flex";
     });
 
-    document.getElementById("cancelModalBtn").addEventListener("click", () => {
+    // --------------------------------
+    // Close Modal
+    // --------------------------------
+
+    function closeModal() {
       modal.style.display = "none";
-    });
+    }
 
-    document.getElementById("confirmDeactivateBtn").addEventListener("click", async () => {
-      modal.style.display = "none";
-      const ids = [...selectedIds];
-      if (!ids.length) return;
+    document.getElementById("cancelModalBtn")
+      .addEventListener("click", closeModal);
 
-      deactivateBtn.disabled = true;
-      alertBox.textContent = "";
-
-      try {
-        const res = await fetch("/api/discounts/bulk-deactivate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ids }),
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || "Bulk deactivation failed");
-
-        for (const r of data.results || []) {
-          rowResults.set(r.id, r);
-        }
-
-        await Promise.all([fetchDiscounts(), fetchActivityLog()]);
-      } catch (err) {
-        alertBox.textContent = err.message;
-        updateSelectionUI();
+    modal.addEventListener("click", event => {
+      if (event.target === modal) {
+        closeModal();
       }
     });
 
-    refreshBtn.addEventListener("click", fetchDiscounts);
-    document.getElementById("clearLogBtn").addEventListener("click", async () => {
-      await fetch("/api/activity-log", { method: "DELETE" });
-      await fetchActivityLog();
+    // --------------------------------
+    // Bulk Deactivation
+    // --------------------------------
+
+    confirmDeactivateBtn.addEventListener("click", async () => {
+      if (processing) return;
+
+      // Recheck status immediately before sending: only selected ACTIVE discounts
+      // are sent to Shopify. EXPIRED discounts remain checked but are skipped.
+      const ids = getSelectedActiveDiscounts().map(d => d.id);
+
+      if (!ids.length) {
+        closeModal();
+        return;
+      }
+
+      processing = true;
+      confirmDeactivateBtn.disabled = true;
+      closeModal();
+
+      setAlert("Deactivation in progress...", true);
+      updateSelectionUI();
+
+      try {
+        const data = await apiRequest(
+          "/api/discounts/bulk-deactivate",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json"
+            },
+            body: JSON.stringify({ ids })
+          }
+        );
+
+        const results = Array.isArray(data.results)
+          ? data.results
+          : [];
+
+        results.forEach(result => {
+          rowResults.set(result.id, result);
+        });
+
+        // Clear the ACTIVE selections. fetchDiscounts() will automatically
+        // reselect any EXPIRED discounts when the latest Shopify data is loaded.
+        selectedIds.clear();
+
+        const successCount = results.filter(
+          result => result.success
+        ).length;
+
+        const failureCount = results.length - successCount;
+
+        if (failureCount === 0 && results.length > 0) {
+          setAlert(
+            `Successfully deactivated ${successCount} discount(s).`,
+            true
+          );
+        } else {
+          setAlert(
+            `Completed: ${successCount} successful, ${failureCount} failed.`,
+            failureCount === 0
+          );
+        }
+
+        // Refresh actual Shopify status and activity logs.
+        await fetchDiscounts();
+        await fetchActivityLog();
+
+      } catch (error) {
+        setAlert(error.message);
+
+      } finally {
+        processing = false;
+        confirmDeactivateBtn.disabled = false;
+        renderTable();
+      }
     });
 
-    fetchDiscounts();
-    fetchActivityLog();
+    // --------------------------------
+    // Refresh
+    // --------------------------------
+
+    refreshBtn.addEventListener("click", async () => {
+      await Promise.all([
+        fetchDiscounts(),
+        fetchActivityLog()
+      ]);
+    });
+
+    // --------------------------------
+    // Clear Activity Logs
+    // --------------------------------
+
+    document.getElementById("clearLogBtn")
+      .addEventListener("click", async () => {
+        if (processing) return;
+
+        const confirmed = window.confirm(
+          "Are you sure you want to clear all activity logs?"
+        );
+
+        if (!confirmed) return;
+
+        try {
+          await apiRequest("/api/activity-log", {
+            method: "DELETE"
+          });
+
+          await fetchActivityLog();
+
+          setAlert("Activity logs cleared successfully.", true);
+
+        } catch (error) {
+          setAlert(error.message);
+        }
+      });
+
+    // --------------------------------
+    // Initial Load
+    // --------------------------------
+
+    async function initializeApp() {
+      await Promise.all([
+        fetchDiscounts(),
+        fetchActivityLog()
+      ]);
+    }
+
+    initializeApp();
+
   </script>
+
 </body>
 </html>

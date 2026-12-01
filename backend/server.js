@@ -5,29 +5,35 @@ import discountRoutes from "./routes/discountRoutes.js";
 import connectDB from "./config/db.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
+
 const allowedOrigins = (process.env.FRONTEND_URL || "")
   .split(",")
   .map((origin) => origin.trim().replace(/\/+$/, ""))
   .filter(Boolean);
+
 const vercelPreviewOrigin =
-  /^https:\/\/discount-management-[a-z0-9-]+-kamleshsharma-2242\.vercel\.app$/;
+  /^https:\/\/discount-management(?:-[a-z0-9-]+)?\.vercel\.app$/;
 
-app.use(cors({
-  origin(origin, callback) {
-    const isLocalOrigin = /^https?:\/\/(localhost|127\.0\.0\.1):5173$/.test(origin || "");
-    if (
-      !origin ||
-      allowedOrigins.includes(origin) ||
-      isLocalOrigin ||
-      vercelPreviewOrigin.test(origin)
-    ) {
-      callback(null, true);
-      return;
-    }
+app.use(
+  cors({
+    origin(origin, callback) {
+      const isLocalOrigin =
+        /^https?:\/\/(localhost|127\.0\.0\.1):5173$/.test(origin || "");
 
-    callback(null, false);
-  },
-}));
+      if (
+        !origin ||
+        allowedOrigins.includes(origin) ||
+        isLocalOrigin ||
+        vercelPreviewOrigin.test(origin)
+      ) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS: " + origin));
+      }
+    },
+  })
+);
+
 app.use(express.json());
 app.use(express.static("public"));
 app.use("/api", discountRoutes);
