@@ -1,18 +1,22 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   fetchDiscountsApi,
   bulkDeactivateApi,
   bulkActivateApi,
   fetchActivityLogsApi,
   clearActivityLogsApi,
+  checkAdminSessionApi,
+  loginAdminApi,
+  logoutAdminApi,
 } from "./services/discountApi";
 import DiscountTable from "./components/DiscountTable";
 import ConfirmModal from "./components/ConfirmModal";
 import ActivityLog from "./components/ActivityLog";
 import "./App.css";
 import "./Dashboard.css";
+import "./Auth.css";
 
-export default function App() {
+function Dashboard({ onLogout, onSessionExpired }) {
   const [discounts, setDiscounts] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [discountFilter, setDiscountFilter] = useState("all");
@@ -39,6 +43,14 @@ export default function App() {
     },
     []
   );
+
+  const handleRequestError = useCallback((err) => {
+    if (err.status === 401) {
+      onSessionExpired();
+    } else {
+      setError(err.message);
+    }
+  }, [onSessionExpired]);
 
   async function loadAll() {
     setError("");
@@ -67,7 +79,7 @@ export default function App() {
       ]);
       return "";
     } catch (err) {
-      setError(err.message);
+      handleRequestError(err);
       return err.message;
     } finally {
       setLoading(false);
@@ -118,7 +130,7 @@ export default function App() {
           ),
         ]);
       } catch (err) {
-        if (!cancelled) setError(err.message);
+        if (!cancelled) handleRequestError(err);
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -128,7 +140,7 @@ export default function App() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [handleRequestError]);
 
   function handleToggleOne(id) {
     setSelectedIds((prev) =>
@@ -199,7 +211,7 @@ export default function App() {
       }
       setModalOpen(false);
     } catch (err) {
-      setError(err.message);
+      handleRequestError(err);
     } finally {
       setSubmitting(false);
     }
@@ -232,7 +244,7 @@ export default function App() {
         setError([resultError, refreshError].filter(Boolean).join(" "));
       }
     } catch (err) {
-      setError(err.message);
+      handleRequestError(err);
     } finally {
       setSubmitting(false);
     }
@@ -243,7 +255,7 @@ export default function App() {
       const updated = await clearActivityLogsApi();
       setLogs(updated);
     } catch (err) {
-      setError(err.message);
+      handleRequestError(err);
     }
   }
 
@@ -270,6 +282,9 @@ export default function App() {
             >
               <span aria-hidden="true">{isDarkTheme ? "☀" : "☾"}</span>
               {isDarkTheme ? "Light mode" : "Dark mode"}
+            </button>
+            <button type="button" className="button button-secondary" onClick={onLogout}>
+              Log out
             </button>
             <button className="button button-secondary" onClick={loadAll} disabled={loading || submitting}>
               <span className="refresh-icon" aria-hidden="true">↻</span>
@@ -405,5 +420,137 @@ export default function App() {
         submitting={submitting}
       />
     </main>
+  );
+}
+
+function LoginScreen({ error, isSubmitting, onLogin }) {
+  const [username, setUsername] = useState("");
+  const [password, setPassword] = useState("");
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    onLogin(username, password);
+  }
+
+  return (
+    <main className="auth-page">
+      <form className="auth-card" onSubmit={handleSubmit}>
+        <div className="auth-mark" aria-hidden="true">DM</div>
+        <span className="auth-eyebrow">Discount workspace</span>
+        <h1>Admin sign in</h1>
+        <p>Sign in to manage discount codes and activity.</p>
+        {error && <div className="auth-error" role="alert">{error}</div>}
+        <label className="auth-field">
+          <span>Username</span>
+          <input
+            autoComplete="username"
+            autoFocus
+            required
+            value={username}
+            onChange={(event) => setUsername(event.target.value)}
+          />
+        </label>
+        <label className="auth-field">
+          <span>Password</span>
+          <input
+            type="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+          />
+        </label>
+        <button className="auth-submit" type="submit" disabled={isSubmitting}>
+          {isSubmitting ? "Signing in..." : "Sign in"}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+export default function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [authError, setAuthError] = useState("");
+
+  useEffect(() => {
+    let cancelled = false;
+
+    checkAdminSessionApi()
+      .then(() => {
+        if (!cancelled) setIsAuthenticated(true);
+      })
+      .catch((err) => {
+        if (!cancelled && err.status !== 401) setAuthError(err.message);
+      })
+      .finally(() => {
+        if (!cancelled) setIsCheckingSession(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated) document.documentElement.dataset.theme = "light";
+  }, [isAuthenticated]);
+
+  async function handleLogin(username, password) {
+    setIsSubmitting(true);
+    setAuthError("");
+    try {
+      await loginAdminApi(username, password);
+      setIsAuthenticated(true);
+    } catch (err) {
+      setAuthError(err.message);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleLogout() {
+    setAuthError("");
+    try {
+      await logoutAdminApi();
+      setIsAuthenticated(false);
+    } catch (err) {
+      setAuthError(err.message);
+      setIsAuthenticated(false);
+    }
+  }
+
+  const handleSessionExpired = useCallback(() => {
+    setAuthError("Your session expired. Please sign in again.");
+    setIsAuthenticated(false);
+  }, []);
+
+  if (isCheckingSession) {
+    return (
+      <main className="auth-page">
+        <div className="auth-loading" role="status">
+          <span className="auth-spinner" />
+          Checking admin session...
+        </div>
+      </main>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <LoginScreen
+        error={authError}
+        isSubmitting={isSubmitting}
+        onLogin={handleLogin}
+      />
+    );
+  }
+
+  return (
+    <Dashboard
+      onLogout={handleLogout}
+      onSessionExpired={handleSessionExpired}
+    />
   );
 }

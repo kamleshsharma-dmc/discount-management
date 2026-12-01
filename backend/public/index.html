@@ -157,6 +157,57 @@
       overflow-wrap: anywhere;
     }
 
+    .login-panel {
+      width: min(420px, 100%);
+      margin: min(14vh, 120px) auto 0;
+      border-radius: 12px;
+      padding: 28px;
+      background: #fff;
+      box-shadow: 0 8px 30px rgba(0,0,0,.08);
+    }
+
+    .login-panel h1 {
+      margin: 0 0 6px;
+      font-size: 24px;
+    }
+
+    .login-panel p {
+      margin: 0 0 20px;
+      color: #6d7175;
+      font-size: 14px;
+    }
+
+    .login-field {
+      display: grid;
+      gap: 6px;
+      margin-top: 14px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .login-field input {
+      min-height: 40px;
+      border: 1px solid #c9cccf;
+      border-radius: 6px;
+      padding: 0 10px;
+      font: inherit;
+      font-weight: 400;
+    }
+
+    .login-error {
+      margin: 12px 0;
+      color: #b91c1c;
+      font-size: 13px;
+    }
+
+    #loginSubmitBtn {
+      width: 100%;
+      margin-top: 20px;
+      border-color: #3157a4;
+      color: #fff;
+      background: #3157a4;
+    }
+
     @media (max-width: 600px) {
       body {
         margin: 12px;
@@ -171,6 +222,24 @@
 
 <body>
 
+  <main id="loginPanel" class="login-panel">
+    <h1>Admin sign in</h1>
+    <p>Sign in to manage discount codes and activity.</p>
+    <div id="loginError" class="login-error" role="alert" hidden></div>
+    <form id="loginForm">
+      <label class="login-field">
+        Username
+        <input name="username" autocomplete="username" required />
+      </label>
+      <label class="login-field">
+        Password
+        <input name="password" type="password" autocomplete="current-password" required />
+      </label>
+      <button id="loginSubmitBtn" type="submit">Sign in</button>
+    </form>
+  </main>
+
+  <main id="dashboardPanel" hidden>
   <!-- Discount Listing -->
   <div class="card">
 
@@ -178,6 +247,7 @@
       <h2 style="margin:0;">Bulk Discount Code Deactivator</h2>
 
       <div>
+        <button id="logoutBtn">Log out</button>
         <button id="refreshBtn">Refresh</button>
 
         <button id="deactivateBtn" class="danger" disabled>
@@ -257,6 +327,8 @@
     </div>
   </div>
 
+  </main>
+
   <script>
     // --------------------------------
     // Application State
@@ -287,6 +359,11 @@
       document.getElementById("confirmDeactivateBtn");
 
     const activityLogEl = document.getElementById("activityLog");
+    const loginPanel = document.getElementById("loginPanel");
+    const dashboardPanel = document.getElementById("dashboardPanel");
+    const loginForm = document.getElementById("loginForm");
+    const loginError = document.getElementById("loginError");
+    const loginSubmitBtn = document.getElementById("loginSubmitBtn");
 
     // --------------------------------
     // Helper Functions
@@ -328,19 +405,67 @@
       return element;
     }
 
+    loginForm.addEventListener("submit", async event => {
+      event.preventDefault();
+      loginError.textContent = "";
+      loginError.hidden = true;
+      loginSubmitBtn.disabled = true;
+
+      const formData = new FormData(loginForm);
+      try {
+        await apiRequest("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: formData.get("username"),
+            password: formData.get("password")
+          })
+        });
+        loginForm.reset();
+        loginPanel.hidden = true;
+        dashboardPanel.hidden = false;
+        await initializeDashboard();
+      } catch (error) {
+        loginError.textContent = error.message;
+        loginError.hidden = false;
+      } finally {
+        loginSubmitBtn.disabled = false;
+      }
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      try {
+        await apiRequest("/api/auth/logout", { method: "POST" });
+        window.location.reload();
+      } catch (error) {
+        setAlert(error.message);
+      }
+    });
+
     async function apiRequest(url, options = {}) {
       const response = await fetch(url, options);
 
-      let data;
-
-      try {
-        data = await response.json();
-      } catch {
-        throw new Error("Invalid server response");
+      let data = {};
+      if (response.status !== 204) {
+        try {
+          data = await response.json();
+        } catch {
+          throw new Error("Invalid server response");
+        }
       }
 
       if (!response.ok) {
-        throw new Error(data.error || "Something went wrong");
+        const error = new Error(data.error || "Something went wrong");
+        error.status = response.status;
+
+        if (response.status === 401 && !url.startsWith("/api/auth/")) {
+          dashboardPanel.hidden = true;
+          loginPanel.hidden = false;
+          loginError.textContent = "Your session expired. Please sign in again.";
+          loginError.hidden = false;
+        }
+
+        throw error;
       }
 
       return data;
@@ -818,11 +943,27 @@
     // Initial Load
     // --------------------------------
 
-    async function initializeApp() {
+    async function initializeDashboard() {
       await Promise.all([
         fetchDiscounts(),
         fetchActivityLog()
       ]);
+    }
+
+    async function initializeApp() {
+      try {
+        await apiRequest("/api/auth/session");
+        loginPanel.hidden = true;
+        dashboardPanel.hidden = false;
+        await initializeDashboard();
+      } catch (error) {
+        dashboardPanel.hidden = true;
+        loginPanel.hidden = false;
+        if (error.status !== 401) {
+          loginError.textContent = error.message;
+          loginError.hidden = false;
+        }
+      }
     }
 
     initializeApp();

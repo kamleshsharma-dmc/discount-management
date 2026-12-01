@@ -1,7 +1,9 @@
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
+import authRoutes from "./routes/authRoutes.js";
 import discountRoutes from "./routes/discountRoutes.js";
+import { requireAdminSession } from "./middleware/adminAuth.js";
 import connectDB from "./config/db.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -16,6 +18,7 @@ const vercelPreviewOrigin =
 
 app.use(
   cors({
+    credentials: true,
     origin(origin, callback) {
       const isLocalOrigin =
         /^https?:\/\/(localhost|127\.0\.0\.1):5173$/.test(origin || "");
@@ -36,7 +39,8 @@ app.use(
 
 app.use(express.json());
 app.use(express.static("public"));
-app.use("/api", discountRoutes);
+app.use("/api/auth", authRoutes);
+app.use("/api", requireAdminSession, discountRoutes);
 
 // app.listen(PORT, () => {
 //   console.log(`Server running at http://localhost:${PORT}`);
