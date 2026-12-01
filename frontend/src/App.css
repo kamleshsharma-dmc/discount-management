@@ -76,6 +76,12 @@
   border: 1px solid #dde2ea;
 }
 
+.button-secondary[aria-pressed="true"] {
+  color: #5148bd;
+  border-color: #d7d4fa;
+  background: #efeffd;
+}
+
 .button-secondary:hover:not(:disabled) {
   background: #f7f8fb;
   box-shadow: 0 5px 14px rgba(38, 45, 67, 0.08);
@@ -88,6 +94,21 @@
   color: #fff;
   background: #df3b30;
   box-shadow: 0 8px 18px rgba(223, 59, 48, 0.18);
+}
+
+.button-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: #fff;
+  background: #238461;
+  box-shadow: 0 8px 18px rgba(35, 132, 97, 0.18);
+}
+
+.button-success:hover:not(:disabled) {
+  background: #1d7053;
+  box-shadow: 0 10px 22px rgba(35, 132, 97, 0.24);
+  transform: translateY(-1px);
 }
 
 .button-danger:hover:not(:disabled) {
@@ -221,6 +242,59 @@
 
 .discount-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 14px;
+  padding: 10px 12px;
+  border: 1px solid #e7eaf3;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #fff, #f8f9ff);
+  box-shadow: 0 4px 12px rgba(38, 45, 67, 0.04);
+  color: #777f91;
+  font-size: 13px;
+}
+
+.pagination-summary strong {
+  color: #35394c;
+}
+
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pagination-actions .button {
+  min-height: 34px;
+  padding-inline: 10px;
+  border-radius: 9px;
+  font-size: 12px;
+}
+
+.pagination-page {
+  min-width: 92px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  color: #5148bd;
+  background: #efeffd;
+  font-size: 12px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pagination-page strong {
+  color: #302a88;
+}
+
+.pagination-actions .button:hover:not(:disabled) {
+  color: #fff;
+  border-color: #6258d8;
+  background: #6258d8;
 }
 
 .select-column {
@@ -615,10 +689,11 @@
 
   .header-actions {
     width: 100%;
+    flex-wrap: wrap;
   }
 
   .header-actions .button {
-    flex: 1;
+    flex: 1 1 40%;
     justify-content: center;
   }
 
@@ -637,6 +712,16 @@
 
   .activity-card {
     padding: 18px 20px;
+  }
+
+  .pagination {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pagination-actions {
+    width: 100%;
+    justify-content: space-between;
   }
 
   .activity-list li {

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   fetchDiscountsApi,
   bulkDeactivateApi,
+  bulkActivateApi,
   fetchActivityLogsApi,
   clearActivityLogsApi,
 } from "./services/discountApi";
@@ -13,7 +14,7 @@ import "./App.css";
 export default function App() {
   const [discounts, setDiscounts] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
-  const [deactivatedIds, setDeactivatedIds] = useState([]);
+  const [discountFilter, setDiscountFilter] = useState("all");
   const [logs, setLogs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -42,9 +43,21 @@ export default function App() {
       ]);
       setDiscounts(discountList);
       setLogs(logList);
-      setSelectedIds((prev) =>
-        prev.filter((id) => discountList.some((d) => d.id === id))
-      );
+      setSelectedIds((prev) => [
+        ...discountList
+          .filter(
+            (discount) =>
+              String(discount.status).toUpperCase() === "ACTIVE"
+          )
+          .map((discount) => discount.id),
+        ...prev.filter((id) =>
+          discountList.some(
+            (discount) =>
+              discount.id === id &&
+              String(discount.status).toUpperCase() === "EXPIRED"
+          )
+        ),
+      ]);
       return "";
     } catch (err) {
       setError(err.message);
@@ -82,9 +95,21 @@ export default function App() {
         if (cancelled) return;
         setDiscounts(discountList);
         setLogs(logList);
-        setSelectedIds((prev) =>
-          prev.filter((id) => discountList.some((d) => d.id === id))
-        );
+        setSelectedIds((prev) => [
+          ...discountList
+            .filter(
+              (discount) =>
+                String(discount.status).toUpperCase() === "ACTIVE"
+            )
+            .map((discount) => discount.id),
+          ...prev.filter((id) =>
+            discountList.some(
+              (discount) =>
+                discount.id === id &&
+                String(discount.status).toUpperCase() === "EXPIRED"
+            )
+          ),
+        ]);
       } catch (err) {
         if (!cancelled) setError(err.message);
       } finally {
@@ -104,26 +129,47 @@ export default function App() {
     );
   }
 
-  function handleToggleAll(checked) {
-    setSelectedIds(
+  function handleToggleAll(checked, visibleIds) {
+    setSelectedIds((prev) =>
       checked
-        ? discounts
-            .filter(
-              (discount) =>
-                String(discount.status).toUpperCase() === "ACTIVE" &&
-                !deactivatedIds.includes(discount.id)
-            )
-            .map((discount) => discount.id)
-        : []
+        ? [...new Set([...prev, ...visibleIds])]
+        : prev.filter((id) => !visibleIds.includes(id))
     );
   }
 
+  function handleSelectActive() {
+    setSelectedIds(
+      discounts
+        .filter(
+          (discount) =>
+            String(discount.status).toUpperCase() === "ACTIVE"
+        )
+        .map((discount) => discount.id)
+    );
+    setDiscountFilter("active");
+  }
+
+  const unselectedActiveIds = discounts
+    .filter(
+      (discount) =>
+        String(discount.status).toUpperCase() === "ACTIVE" &&
+        !selectedIds.includes(discount.id)
+    )
+    .map((discount) => discount.id);
+  const selectedExpiredIds = selectedIds.filter((id) =>
+    discounts.some(
+      (discount) =>
+        discount.id === id &&
+        String(discount.status).toUpperCase() === "EXPIRED"
+    )
+  );
+
   async function handleConfirmDeactivate() {
-    if (!selectedIds.length) return;
+    if (!unselectedActiveIds.length) return;
     setSubmitting(true);
     setError("");
     try {
-      const results = await bulkDeactivateApi(selectedIds);
+      const results = await bulkDeactivateApi(unselectedActiveIds);
       const successfulResults = results.filter((result) => result.success);
       const failedResults = results.filter((result) => !result.success);
       const succeededIds = successfulResults.map((result) => result.id);
@@ -136,7 +182,6 @@ export default function App() {
         showSuccessMessage(message);
       }
 
-      setDeactivatedIds((prev) => [...new Set([...prev, ...succeededIds])]);
       setSelectedIds((prev) => prev.filter((id) => !succeededIds.includes(id)));
       const refreshError = await loadAll();
       if (failedResults.length > 0) {
@@ -146,6 +191,39 @@ export default function App() {
         setError([resultError, refreshError].filter(Boolean).join(" "));
       }
       setModalOpen(false);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleActivateSelected() {
+    if (!selectedExpiredIds.length) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const results = await bulkActivateApi(selectedExpiredIds);
+      const successfulResults = results.filter((result) => result.success);
+      const failedResults = results.filter((result) => !result.success);
+      const succeededIds = successfulResults.map((result) => result.id);
+
+      if (successfulResults.length > 0) {
+        const message =
+          successfulResults.length === 1
+            ? successfulResults[0].message || "Discount activated successfully."
+            : `${successfulResults.length} discounts activated successfully.`;
+        showSuccessMessage(message);
+      }
+
+      setSelectedIds((prev) => prev.filter((id) => !succeededIds.includes(id)));
+      const refreshError = await loadAll();
+      if (failedResults.length > 0) {
+        const resultError = failedResults
+          .map((result) => result.message || "Failed to activate a discount.")
+          .join(" ");
+        setError([resultError, refreshError].filter(Boolean).join(" "));
+      }
     } catch (err) {
       setError(err.message);
     } finally {
@@ -167,7 +245,7 @@ export default function App() {
       <section className="manager-card">
         <header className="manager-header">
           <div>
-            <span className="eyebrow">Discount workspace</span>
+            {/* <span className="eyebrow">Discount workspace</span> */}
             <h1>Bulk Discount Manager</h1>
           </div>
           <div className="header-actions">
@@ -176,12 +254,46 @@ export default function App() {
               Refresh
             </button>
             <button
+              className="button button-secondary"
+              onClick={handleSelectActive}
+              aria-pressed={discountFilter === "active"}
+              disabled={
+                loading ||
+                submitting ||
+                !discounts.some(
+                  (discount) =>
+                  String(discount.status).toUpperCase() === "ACTIVE"
+                )
+              }
+            >
+              Select Active
+            </button>
+            <button
+              className="button button-secondary"
+              onClick={() =>
+                setDiscountFilter((current) =>
+                  current === "deactive" ? "all" : "deactive"
+                )
+              }
+              aria-pressed={discountFilter === "deactive"}
+            >
+              {discountFilter === "deactive" ? "Show All" : "Deactive"}
+            </button>
+            <button
+              className="button button-success"
+              onClick={handleActivateSelected}
+              disabled={selectedExpiredIds.length === 0 || submitting}
+            >
+              Activate
+              <span className="button-count">{selectedExpiredIds.length}</span>
+            </button>
+            <button
               className="button button-danger"
               onClick={() => setModalOpen(true)}
-              disabled={selectedIds.length === 0 || submitting}
+              disabled={unselectedActiveIds.length === 0 || submitting}
             >
               Deactivate
-              <span className="button-count">{selectedIds.length}</span>
+              <span className="button-count">{unselectedActiveIds.length}</span>
             </button>
           </div>
         </header>
@@ -206,7 +318,7 @@ export default function App() {
           discounts={discounts}
           loading={loading}
           selectedIds={selectedIds}
-          deactivatedIds={deactivatedIds}
+          discountFilter={discountFilter}
           onToggleOne={handleToggleOne}
           onToggleAll={handleToggleAll}
         />
@@ -216,7 +328,7 @@ export default function App() {
 
       <ConfirmModal
         open={modalOpen}
-        count={selectedIds.length}
+        count={unselectedActiveIds.length}
         onCancel={() => setModalOpen(false)}
         onConfirm={handleConfirmDeactivate}
         submitting={submitting}

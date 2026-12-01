@@ -1,4 +1,14 @@
+import { useState } from "react";
+import Pagination, { PAGE_SIZE } from "./Pagination";
+
 export default function ActivityLog({ logs, onClear }) {
+  const [pageState, setPageState] = useState({ source: logs, page: 1 });
+  const currentPage = pageState.source === logs ? pageState.page : 1;
+  const pageCount = Math.max(1, Math.ceil(logs.length / PAGE_SIZE));
+  const page = Math.min(currentPage, pageCount);
+  const pageStart = (page - 1) * PAGE_SIZE;
+  const pageLogs = logs.slice(pageStart, pageStart + PAGE_SIZE);
+
   return (
     <section className="activity-card">
       <div className="activity-header">
@@ -11,11 +21,11 @@ export default function ActivityLog({ logs, onClear }) {
       {!logs.length ? (
         <div className="activity-empty">
           <span>✓</span>
-          <p>No deactivation activity yet.</p>
+          <p>No activity yet.</p>
         </div>
       ) : (
         <ul className="activity-list">
-          {logs.map((item, idx) => (
+          {pageLogs.map((item, idx) => (
             <li key={`${item.id}-${item.time}-${idx}`}>
               <span className={`activity-icon ${item.success ? "success" : "failed"}`}>
                 {item.success ? "✓" : "×"}
@@ -35,6 +45,13 @@ export default function ActivityLog({ logs, onClear }) {
           ))}
         </ul>
       )}
+      <Pagination
+        ariaLabel="Activity log pages"
+        currentPage={page}
+        onPageChange={(nextPage) => setPageState({ source: logs, page: nextPage })}
+        totalItems={logs.length}
+        totalPages={pageCount}
+      />
     </section>
   );
 }

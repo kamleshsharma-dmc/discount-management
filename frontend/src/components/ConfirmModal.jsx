@@ -7,7 +7,7 @@ export default function ConfirmModal({ open, count, onCancel, onConfirm, submitt
         <div className="modal-icon">!</div>
         <h3 id="confirm-title">Confirm Bulk Deactivation</h3>
         <p>
-          Are you sure you want to deactivate <strong>{count}</strong> selected discount code(s)?
+          Are you sure you want to deactivate <strong>{count}</strong> unchecked discount code(s)?
         </p>
         <div className="modal-actions">
           <button className="button button-secondary" onClick={onCancel} disabled={submitting}>

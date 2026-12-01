@@ -40,8 +40,12 @@ async function shopifyGraphQL(query, variables = {}) {
 
 export async function getAllDiscountCodes(first = 50) {
   const query = `
-    query GetDiscountCodes($first: Int!) {
-      codeDiscountNodes(first: $first) {
+    query GetDiscountCodes($first: Int!, $after: String) {
+      codeDiscountNodes(first: $first, after: $after) {
+        pageInfo {
+          hasNextPage
+          endCursor
+        }
         nodes {
           id
           codeDiscount {
@@ -67,8 +71,26 @@ export async function getAllDiscountCodes(first = 50) {
     }
   `;
 
-  const data = await shopifyGraphQL(query, { first });
-  return (data.codeDiscountNodes?.nodes || []).map((node) => {
+  const nodes = [];
+  let after = null;
+  let hasNextPage = true;
+
+  while (hasNextPage) {
+    const data = await shopifyGraphQL(query, { first, after });
+    const connection = data?.codeDiscountNodes;
+    if (!connection) {
+      throw new Error("Shopify did not return discount codes.");
+    }
+
+    nodes.push(...(connection.nodes || []));
+    hasNextPage = connection.pageInfo?.hasNextPage === true;
+    after = connection.pageInfo?.endCursor || null;
+    if (hasNextPage && !after) {
+      throw new Error("Shopify did not return a cursor for the next discount page.");
+    }
+  }
+
+  return nodes.map((node) => {
     const cd = node.codeDiscount || {};
     const codes = (cd.codes?.nodes || []).map((c) => c.code);
     return {
@@ -120,5 +142,52 @@ export async function deactivateDiscountById(id) {
     success: true,
     status: payload?.codeDiscountNode?.codeDiscount?.status || "EXPIRED",
     message: "Deactivated successfully",
+  };
+}
+
+export async function activateDiscountById(id) {
+  const mutation = `
+    mutation ActivateDiscountCode($id: ID!) {
+      discountCodeActivate(id: $id) {
+        codeDiscountNode {
+          id
+          codeDiscount {
+            ... on DiscountCodeBasic { title status }
+            ... on DiscountCodeBxgy { title status }
+            ... on DiscountCodeFreeShipping { title status }
+          }
+        }
+        userErrors {
+          field
+          code
+          message
+        }
+      }
+    }
+  `;
+
+  const data = await shopifyGraphQL(mutation, { id });
+  const payload = data?.discountCodeActivate;
+  const userErrors = payload?.userErrors || [];
+
+  if (userErrors.length > 0) {
+    return {
+      id,
+      success: false,
+      status: null,
+      message: userErrors.map((userError) => userError.message).join("; "),
+    };
+  }
+
+  const status = payload?.codeDiscountNode?.codeDiscount?.status;
+  if (!status) {
+    throw new Error("Shopify did not return the activated discount status.");
+  }
+
+  return {
+    id,
+    success: true,
+    status,
+    message: "Activated successfully",
   };
 }

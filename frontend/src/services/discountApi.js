@@ -26,6 +26,17 @@ export async function bulkDeactivateApi(ids) {
   return data.results || [];
 }
 
+export async function bulkActivateApi(ids) {
+  const res = await fetch(apiUrl("discounts/bulk-activate"), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || "Bulk activation failed");
+  return data.results || [];
+}
+
 export async function fetchActivityLogsApi() {
   const res = await fetch(apiUrl("activity-log"));
   const data = await res.json();
