@@ -2,7 +2,7 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import discountRoutes from "./routes/discountRoutes.js";
-
+import connectDB from "./config/db.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
 const allowedOrigins = (process.env.FRONTEND_URL || "")
@@ -32,6 +32,21 @@ app.use(express.json());
 app.use(express.static("public"));
 app.use("/api", discountRoutes);
 
-app.listen(PORT, () => {
-  console.log(`Server running at http://localhost:${PORT}`);
-});
+// app.listen(PORT, () => {
+//   console.log(`Server running at http://localhost:${PORT}`);
+// });
+
+async function startServer() {
+  try {
+    await connectDB();
+
+    app.listen(PORT, () => {
+      console.log(`Server running at http://localhost:${PORT}`);
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();

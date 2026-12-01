@@ -1,37 +1,75 @@
-import fs from "node:fs/promises";
-import path from "node:path";
 
-const LOG_FILE = path.resolve("data/activity-log.json");
+import mongoose from "mongoose";
 
-async function ensureLogFile() {
-  try {
-    await fs.access(LOG_FILE);
-  } catch {
-    await fs.mkdir(path.dirname(LOG_FILE), { recursive: true });
-    await fs.writeFile(LOG_FILE, "[]", "utf8");
+const activityLogSchema = new mongoose.Schema(
+  {
+    time: {
+      type: Date,
+      default: Date.now,
+    },
+    id: {
+      type: String,
+      required: true,
+    },
+    name: {
+      type: String,
+      default: "Unknown Discount",
+    },
+    code: {
+      type: String,
+      default: "—",
+    },
+    success: {
+      type: Boolean,
+      default: false,
+    },
+    message: {
+      type: String,
+      default: "",
+    },
+  },
+  {
+    versionKey: false,
   }
-}
+);
 
+const ActivityLog = mongoose.model(
+  "ActivityLog",
+  activityLogSchema
+);
+
+// Get latest 200 activity logs
 export async function readActivityLogs() {
-  await ensureLogFile();
-  const raw = await fs.readFile(LOG_FILE, "utf8");
+  return await ActivityLog.find()
+    .sort({ time: -1 })
+    .limit(200)
+    .lean();
+}
+
+// Save activity logs
+export async function appendActivityLogs(entries) {
   try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
+    console.log("Received entries:", entries);
+
+    if (!Array.isArray(entries) || entries.length === 0) {
+      console.log("No activity logs received");
+      return await readActivityLogs();
+    }
+
+    const savedLogs = await ActivityLog.insertMany(entries);
+
+    console.log("Inserted logs count:", savedLogs.length);
+    console.log("MongoDB collection:", ActivityLog.collection.name);
+
+    return await readActivityLogs();
+  } catch (error) {
+    console.error("Activity log save error:", error);
+    throw error;
   }
 }
 
-export async function appendActivityLogs(entries) {
-  const current = await readActivityLogs();
-  const updated = [...entries, ...current].slice(0, 200);
-  await fs.writeFile(LOG_FILE, JSON.stringify(updated, null, 2), "utf8");
-  return updated;
-}
-
+// Clear all activity logs
 export async function clearActivityLogs() {
-  await ensureLogFile();
-  await fs.writeFile(LOG_FILE, "[]", "utf8");
+  await ActivityLog.deleteMany({});
   return [];
 }
