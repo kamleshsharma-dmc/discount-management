@@ -5,6 +5,7 @@ import authRoutes from "./routes/authRoutes.js";
 import discountRoutes from "./routes/discountRoutes.js";
 import { requireAdminSession } from "./middleware/adminAuth.js";
 import connectDB from "./config/db.js";
+import analyticsRoutes from "./routes/analyticsRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -41,6 +42,7 @@ app.use(express.json());
 app.use(express.static("public"));
 app.use("/api/auth", authRoutes);
 app.use("/api", requireAdminSession, discountRoutes);
+app.use("/api/analytics", analyticsRoutes);
 
 // app.listen(PORT, () => {
 //   console.log(`Server running at http://localhost:${PORT}`);

@@ -1,0 +1,638 @@
+.analytics-overview {
+  display: grid;
+  gap: 22px;
+}
+
+.analytics-page-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+}
+
+.analytics-eyebrow {
+  color: #777f92;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.analytics-page-heading h1 {
+  margin: 4px 0 5px;
+  color: #202438;
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.65px;
+  line-height: 1.2;
+}
+
+.analytics-page-heading p,
+.analytics-performance-heading p {
+  color: #858b9b;
+  font-size: 12px;
+}
+
+.analytics-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.analytics-summary-card {
+  display: grid;
+  min-height: 144px;
+  align-content: start;
+  justify-items: start;
+  gap: 10px;
+  box-sizing: border-box;
+  border: 1px solid #e8eaf1;
+  border-radius: 15px;
+  padding: 18px;
+  background: linear-gradient(145deg, #fff, #fafaff);
+  box-shadow: 0 8px 22px rgba(34, 41, 63, 0.045);
+}
+
+.analytics-summary-link {
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.analytics-summary-link:hover {
+  transform: translateY(-2px);
+  border-color: #c9c4f3;
+  box-shadow: 0 12px 26px rgba(50, 45, 122, 0.1);
+}
+
+.analytics-summary-link:focus-visible {
+  outline: 3px solid rgba(98, 88, 216, 0.35);
+  outline-offset: 3px;
+}
+
+.analytics-summary-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 10px;
+  color: #5b50c6;
+  background: #efeffd;
+  font-size: 15px;
+  font-weight: 850;
+}
+
+.analytics-summary-label {
+  color: #7a8192;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.analytics-summary-value {
+  color: #252938;
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.65px;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.analytics-performance-card {
+  overflow: hidden;
+  border: 1px solid #e8eaf1;
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: 0 8px 22px rgba(34, 41, 63, 0.045);
+}
+
+.analytics-performance-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 20px 22px;
+}
+
+.analytics-performance-heading h2 {
+  margin: 0 0 5px;
+  color: #252938;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.2px;
+}
+
+.analytics-code-count {
+  flex: 0 0 auto;
+  border-radius: 999px;
+  padding: 6px 10px;
+  color: #5b50c6;
+  background: #efeffd;
+  font-size: 10px;
+  font-weight: 750;
+}
+
+.analytics-table-scroll {
+  overflow-x: auto;
+}
+
+.analytics-performance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.analytics-performance-table th {
+  padding: 12px 22px;
+  color: #858b9b;
+  border-top: 1px solid #eff0f4;
+  border-bottom: 1px solid #eff0f4;
+  background: #fafbfe;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.75px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.analytics-performance-table td {
+  padding: 15px 22px;
+  color: #60677a;
+  border-bottom: 1px solid #f0f1f5;
+  white-space: nowrap;
+}
+
+.analytics-performance-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.analytics-performance-table tbody tr:hover td {
+  background: #fcfcff;
+}
+
+.analytics-performance-table td strong {
+  color: #303448;
+  font-weight: 700;
+}
+
+.performance-status {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 5px 8px;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.performance-status-active {
+  color: #19764e;
+  background: #e8f7ef;
+}
+
+.performance-status-expired {
+  color: #c33f45;
+  background: #fff0f0;
+}
+
+.performance-status-scheduled {
+  color: #6853bb;
+  background: #f0edff;
+}
+
+.performance-status-not-listed,
+.performance-status-unknown {
+  color: #737b8f;
+  background: #eef0f4;
+}
+
+.analytics-orders-link {
+  display: inline-flex;
+  min-width: 24px;
+  min-height: 28px;
+  align-items: center;
+  color: #5549c7;
+  font-weight: 750;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+  transition: color 140ms ease, text-decoration-color 140ms ease;
+}
+
+.analytics-orders-link:hover,
+.analytics-orders-link:focus-visible {
+  color: #39309e;
+  text-decoration-color: currentColor;
+}
+
+.analytics-orders-link:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid rgba(98, 88, 216, 0.35);
+  outline-offset: 2px;
+}
+
+.analytics-table-state {
+  display: flex;
+  min-height: 100px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #81889a;
+}
+
+.dashboard-shell.theme-dark .analytics-eyebrow,
+.dashboard-shell.theme-dark .analytics-page-heading p,
+.dashboard-shell.theme-dark .analytics-performance-heading p {
+  color: #9295a5;
+}
+
+.dashboard-shell.theme-dark .analytics-page-heading h1,
+.dashboard-shell.theme-dark .analytics-summary-value,
+.dashboard-shell.theme-dark .analytics-performance-heading h2,
+.dashboard-shell.theme-dark .analytics-performance-table td strong {
+  color: #f1f2f6;
+}
+
+.dashboard-shell.theme-dark .performance-status-active {
+  color: #8be0b4;
+  background: #183629;
+}
+
+.dashboard-shell.theme-dark .performance-status-expired {
+  color: #ff9999;
+  background: #3a242b;
+}
+
+.dashboard-shell.theme-dark .performance-status-scheduled {
+  color: #d3ceff;
+  background: #2a2642;
+}
+
+.dashboard-shell.theme-dark .performance-status-not-listed,
+.dashboard-shell.theme-dark .performance-status-unknown {
+  color: #bec1cd;
+  background: #292a34;
+}
+
+.dashboard-shell.theme-dark .analytics-summary-card,
+.dashboard-shell.theme-dark .analytics-performance-card {
+  border-color: #292a34;
+  background: linear-gradient(145deg, #17181f, #13141a);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+}
+
+.dashboard-shell.theme-dark .analytics-summary-link:hover {
+  border-color: #6258a9;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+}
+
+.dashboard-shell.theme-dark .analytics-summary-icon {
+  color: #d3ceff;
+  background: #2a2642;
+}
+
+.dashboard-shell.theme-dark .analytics-summary-label,
+.dashboard-shell.theme-dark .analytics-performance-table td {
+  color: #aaadba;
+}
+
+.dashboard-shell.theme-dark .analytics-code-count {
+  color: #d3ceff;
+  background: #2a2642;
+}
+
+.dashboard-shell.theme-dark .analytics-orders-link {
+  color: #b7adff;
+}
+
+.dashboard-shell.theme-dark .analytics-orders-link:hover,
+.dashboard-shell.theme-dark .analytics-orders-link:focus-visible {
+  color: #ded9ff;
+}
+
+.dashboard-shell.theme-dark .analytics-performance-table th {
+  color: #989baa;
+  border-color: #292a34;
+  background: #191a22;
+}
+
+.dashboard-shell.theme-dark .analytics-performance-table td {
+  border-bottom-color: #292a34;
+}
+
+.dashboard-shell.theme-dark .analytics-performance-table tbody tr:hover td {
+  background: #1b1c25;
+}
+
+.dashboard-shell.theme-dark .analytics-table-state {
+  color: #9da0ae;
+}
+
+@media (max-width: 1000px) {
+  .analytics-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .analytics-overview {
+    gap: 16px;
+  }
+
+  .analytics-page-heading h1 {
+    font-size: 24px;
+  }
+
+  .analytics-summary-grid {
+    gap: 9px;
+  }
+
+  .analytics-summary-card {
+    min-height: 126px;
+    gap: 8px;
+    padding: 13px;
+  }
+
+  .analytics-summary-value {
+    font-size: 20px;
+  }
+
+  .analytics-performance-heading {
+    padding: 16px;
+  }
+
+  .analytics-performance-table {
+    min-width: 720px;
+  }
+
+  .analytics-performance-table th,
+  .analytics-performance-table td {
+    padding-inline: 16px;
+  }
+}
+
+/* =========================================
+   DISCOUNT CODE HEALTH
+========================================= */
+
+.discount-health-section {
+  display: grid;
+  gap: 16px;
+  margin-top: 2px;
+}
+
+.discount-health-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.discount-health-heading h2 {
+  margin: 0 0 5px;
+  color: #252938;
+  font-size: 16px;
+  font-weight: 750;
+  letter-spacing: -0.2px;
+}
+
+.discount-health-heading p {
+  margin: 0;
+  color: #858b9b;
+  font-size: 12px;
+}
+
+.discount-health-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.discount-health-card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 20px;
+  border: 1px solid #e8eaf1;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #fff, #fafaff);
+  box-shadow: 0 8px 22px rgba(34, 41, 63, 0.045);
+  transition: transform 160ms ease, box-shadow 160ms ease;
+}
+
+.discount-health-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 26px rgba(34, 41, 63, 0.08);
+}
+
+.discount-health-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 17px;
+}
+
+.health-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 10px;
+  font-size: 19px;
+  font-weight: 800;
+}
+
+.expired-icon {
+  color: #e05252;
+  background: #fff0f0;
+}
+
+.low-icon {
+  color: #c58a18;
+  background: #fff6df;
+}
+
+.health-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 6px 11px;
+  font-size: 10px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+
+.expired-status {
+  color: #d84c4c;
+  background: #fff0f0;
+}
+
+.low-status {
+  color: #a97813;
+  background: #fff5dc;
+}
+
+.discount-health-card h3 {
+  margin: 0 0 9px;
+  color: #303448;
+  font-size: 14px;
+  font-weight: 750;
+}
+
+.health-count {
+  display: block;
+  margin-bottom: 7px;
+  color: #252938;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.7px;
+}
+
+.discount-health-card > p {
+  margin: 0 0 18px;
+  color: #858b9b;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.health-code-list {
+  border-top: 1px solid #eff0f4;
+  padding-top: 8px;
+}
+
+.health-code-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 0;
+  border-bottom: 1px solid #f0f1f5;
+  color: #60677a;
+  font-size: 12px;
+}
+
+.health-code-row:last-child {
+  border-bottom: 0;
+}
+
+.health-code-row strong {
+  overflow: hidden;
+  color: #303448;
+  font-size: 12px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+}
+
+.health-order-count {
+  flex-shrink: 0;
+  color: #a97813;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.health-empty {
+  display: block;
+  padding: 12px 0;
+  color: #858b9b;
+  font-size: 12px;
+}
+
+/* =========================================
+   DARK MODE - DISCOUNT CODE HEALTH
+========================================= */
+
+.dashboard-shell.theme-dark .discount-health-card {
+  border-color: #292a34;
+  background: linear-gradient(145deg, #17181f, #13141a);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+}
+
+.dashboard-shell.theme-dark .discount-health-heading h2,
+.dashboard-shell.theme-dark .discount-health-card h3,
+.dashboard-shell.theme-dark .health-count,
+.dashboard-shell.theme-dark .health-code-row strong {
+  color: #f1f2f6;
+}
+
+.dashboard-shell.theme-dark .discount-health-heading p,
+.dashboard-shell.theme-dark .discount-health-card > p,
+.dashboard-shell.theme-dark .health-empty {
+  color: #9295a5;
+}
+
+.dashboard-shell.theme-dark .expired-icon {
+  color: #ff8585;
+  background: #3a242b;
+}
+
+.dashboard-shell.theme-dark .low-icon {
+  color: #f5c46b;
+  background: #3a3020;
+}
+
+.dashboard-shell.theme-dark .expired-status {
+  color: #ff9999;
+  background: #3a242b;
+}
+
+.dashboard-shell.theme-dark .low-status {
+  color: #f5c46b;
+  background: #3a3020;
+}
+
+.dashboard-shell.theme-dark .health-code-list {
+  border-color: #292a34;
+}
+
+.dashboard-shell.theme-dark .health-code-row {
+  border-color: #292a34;
+  color: #aaadba;
+}
+
+.dashboard-shell.theme-dark .health-order-count {
+  color: #f5c46b;
+}
+
+.dashboard-shell.theme-dark .discount-health-card:hover {
+  border-color: #6258a9;
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 1000px) {
+  .discount-health-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .discount-health-section {
+    gap: 12px;
+  }
+
+  .discount-health-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .discount-health-card {
+    padding: 16px;
+  }
+
+  .discount-health-heading h2 {
+    font-size: 15px;
+  }
+
+  .discount-health-card h3 {
+    font-size: 13px;
+  }
+
+  .health-count {
+    font-size: 27px;
+  }
+}

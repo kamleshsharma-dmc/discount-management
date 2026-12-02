@@ -47,14 +47,17 @@ export function loginAdmin(req, res) {
   }
 
   const token = randomBytes(32).toString("hex");
-  sessions.set(hashValue(token).toString("hex"), Date.now() + sessionDurationMs);
+  sessions.set(hashValue(token).toString("hex"), {
+    expiresAt: Date.now() + sessionDurationMs,
+    username,
+  });
   res.setHeader("Set-Cookie", sessionCookie(token, sessionDurationMs / 1000));
-  return res.json({ authenticated: true });
+  return res.json({ authenticated: true, username });
 }
 
 export function getAdminSession(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  return res.json({ authenticated: true });
+  return res.json({ authenticated: true, username: req.adminUsername });
 }
 
 export function logoutAdmin(req, res) {
@@ -68,13 +71,14 @@ export function logoutAdmin(req, res) {
 export function requireAdminSession(req, res, next) {
   const token = readSessionToken(req);
   const sessionKey = token ? hashValue(token).toString("hex") : "";
-  const expiresAt = sessions.get(sessionKey);
+  const session = sessions.get(sessionKey);
 
-  if (!expiresAt || expiresAt <= Date.now()) {
+  if (!session || session.expiresAt <= Date.now()) {
     if (sessionKey) sessions.delete(sessionKey);
     res.setHeader("Cache-Control", "no-store");
     return res.status(401).json({ error: "Authentication required." });
   }
 
+  req.adminUsername = session.username;
   return next();
 }

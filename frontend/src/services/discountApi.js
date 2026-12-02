@@ -1,7 +1,6 @@
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, "");
 
 function apiUrl(path) {
-  if (import.meta.env.DEV) return `/api/${path}`;
   if (!API_BASE_URL) {
     throw new Error("VITE_API_BASE_URL is not configured.");
   }
@@ -9,13 +8,26 @@ function apiUrl(path) {
 }
 
 async function request(path, options = {}) {
-  const res = await fetch(apiUrl(path), {
+  const url = apiUrl(path);
+  const res = await fetch(url, {
     ...options,
     credentials: "include",
   });
-  const data = res.status === 204 ? {} : await res.json();
+  let data = {};
+  if (res.status !== 204) {
+    const contentType = res.headers.get("content-type") || "";
+    if (!contentType.includes("json")) {
+      const error = new Error(
+        `API request "${path}" returned ${contentType || "a non-JSON response"} instead of JSON. Check VITE_API_BASE_URL.`
+      );
+      error.status = res.status;
+      throw error;
+    }
+    data = await res.json();
+  }
+
   if (!res.ok) {
-    const error = new Error(data.error || "Request failed.");
+    const error = new Error(data.error || data.message || "Request failed.");
     error.status = res.status;
     throw error;
   }
@@ -66,7 +78,30 @@ export async function fetchActivityLogsApi() {
   return data.logs || [];
 }
 
+export async function fetchDiscountAnalyticsApi() {
+  return request("analytics/discounts");
+}
+
+export async function fetchDiscountOrdersApi() {
+  return request("analytics/orders");
+}
+
 export async function clearActivityLogsApi() {
   const data = await request("activity-log", { method: "DELETE" });
   return data.logs || [];
+}
+
+
+export async function fetchDashboardDataApi() {
+  const [analyticsResponse, discounts] = await Promise.all([
+    fetchDiscountAnalyticsApi(),
+    fetchDiscountsApi(),
+  ]);
+
+  return {
+    analytics: analyticsResponse.analytics || [],
+    totalOrders: analyticsResponse.totalOrders || 0,
+    totalDiscountCodes: analyticsResponse.totalDiscountCodes || 0,
+    discounts,
+  };
 }

@@ -4,6 +4,8 @@ import {
   bulkDeactivateApi,
   bulkActivateApi,
   fetchActivityLogsApi,
+  fetchDiscountAnalyticsApi,
+  fetchDiscountOrdersApi,
   clearActivityLogsApi,
   checkAdminSessionApi,
   loginAdminApi,
@@ -12,11 +14,31 @@ import {
 import DiscountTable from "./components/DiscountTable";
 import ConfirmModal from "./components/ConfirmModal";
 import ActivityLog from "./components/ActivityLog";
+import Sidebar from "./components/Sidebar";
+import TopMenu from "./components/TopMenu";
+import DashboardOverview from "./components/DashboardOverview";
+import OrdersOverview from "./components/OrdersOverview";
 import "./App.css";
 import "./Dashboard.css";
 import "./Auth.css";
+import "./AdminLayout.css";
 
-function Dashboard({ onLogout, onSessionExpired }) {
+function getDashboardPage() {
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (pathname === "/discounts") return "discounts";
+  if (pathname === "/orders") return "orders";
+  return "dashboard";
+}
+
+function getSelectedDiscountCode() {
+  return new URLSearchParams(window.location.search).get("discountCode") || "";
+}
+
+function Dashboard({ username, onLogout, onSessionExpired }) {
+  const [currentPage, setCurrentPage] = useState(getDashboardPage);
+  const [selectedOrderDiscount, setSelectedOrderDiscount] = useState(
+    getSelectedDiscountCode
+  );
   const [discounts, setDiscounts] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
   const [discountFilter, setDiscountFilter] = useState("all");
@@ -29,8 +51,24 @@ function Dashboard({ onLogout, onSessionExpired }) {
   const [successMessage, setSuccessMessage] = useState("");
   const [isSuccessMessageExiting, setIsSuccessMessageExiting] = useState(false);
   const [isDarkTheme, setIsDarkTheme] = useState(false);
+  const [analyticsData, setAnalyticsData] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
+  const [orders, setOrders] = useState([]);
+  const [ordersLoading, setOrdersLoading] = useState(true);
+  const [ordersError, setOrdersError] = useState("");
   const successTimer = useRef(null);
   const successExitTimer = useRef(null);
+
+  useEffect(() => {
+    function syncPageFromHash() {
+      setCurrentPage(getDashboardPage());
+      setSelectedOrderDiscount(getSelectedDiscountCode());
+    }
+
+    window.addEventListener("popstate", syncPageFromHash);
+    return () => window.removeEventListener("popstate", syncPageFromHash);
+  }, []);
 
   useEffect(() => {
     document.documentElement.dataset.theme = isDarkTheme ? "dark" : "light";
@@ -141,6 +179,58 @@ function Dashboard({ onLogout, onSessionExpired }) {
       cancelled = true;
     };
   }, [handleRequestError]);
+
+  useEffect(() => {
+    if (currentPage !== "dashboard") return undefined;
+    let cancelled = false;
+
+    async function loadAnalytics() {
+      setAnalyticsLoading(true);
+      setAnalyticsError("");
+      try {
+        const data = await fetchDiscountAnalyticsApi();
+        if (!cancelled) setAnalyticsData(data);
+      } catch (err) {
+        if (!cancelled) {
+          if (err.status === 401) onSessionExpired();
+          else setAnalyticsError(err.message);
+        }
+      } finally {
+        if (!cancelled) setAnalyticsLoading(false);
+      }
+    }
+
+    loadAnalytics();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPage, onSessionExpired]);
+
+  useEffect(() => {
+    if (currentPage !== "orders") return undefined;
+    let cancelled = false;
+
+    async function loadOrders() {
+      setOrdersLoading(true);
+      setOrdersError("");
+      try {
+        const data = await fetchDiscountOrdersApi();
+        if (!cancelled) setOrders(data.orders || []);
+      } catch (err) {
+        if (!cancelled) {
+          if (err.status === 401) onSessionExpired();
+          else setOrdersError(err.message);
+        }
+      } finally {
+        if (!cancelled) setOrdersLoading(false);
+      }
+    }
+
+    loadOrders();
+    return () => {
+      cancelled = true;
+    };
+  }, [currentPage, onSessionExpired]);
 
   function handleToggleOne(id) {
     setSelectedIds((prev) =>
@@ -265,33 +355,50 @@ function Dashboard({ onLogout, onSessionExpired }) {
   const inactiveCount = discounts.length - activeCount;
 
   return (
-    <main className={`app-shell dashboard-shell${isDarkTheme ? " theme-dark" : ""}`}>
-      <section className="manager-card dashboard-card">
-        <header className="manager-header">
-          <div>
-            {/* <span className="eyebrow">Discount workspace</span> */}
-            <h1>Discount Management</h1>
-          </div>
-          <div className="header-actions">
-            <button
-              type="button"
-              className="button button-secondary theme-toggle"
-              onClick={() => setIsDarkTheme((current) => !current)}
-              aria-label={`Switch to ${isDarkTheme ? "light" : "dark"} theme`}
-              aria-pressed={isDarkTheme}
-            >
-              <span aria-hidden="true">{isDarkTheme ? "☀" : "☾"}</span>
-              {isDarkTheme ? "Light mode" : "Dark mode"}
-            </button>
-            <button type="button" className="button button-secondary" onClick={onLogout}>
-              Log out
-            </button>
-            <button className="button button-secondary" onClick={loadAll} disabled={loading || submitting}>
-              <span className="refresh-icon" aria-hidden="true">↻</span>
-              Refresh
-            </button>
-          </div>
-        </header>
+    <div className={`admin-layout${isDarkTheme ? " theme-dark" : ""}`}>
+      <Sidebar />
+      <div className="admin-main">
+        <TopMenu
+          username={username}
+          pageTitle={
+            currentPage === "dashboard"
+              ? "Dashboard"
+              : currentPage === "orders"
+                ? "Orders"
+                : "Discounts"
+          }
+          isDarkTheme={isDarkTheme}
+          onThemeToggle={() => setIsDarkTheme((current) => !current)}
+          onLogout={onLogout}
+        />
+        <main className={`app-shell dashboard-shell${isDarkTheme ? " theme-dark" : ""}`}>
+          {currentPage === "dashboard" ? (
+            <DashboardOverview
+              data={{ ...(analyticsData || {}), discounts }}
+              loading={analyticsLoading || loading}
+              error={analyticsError || error}
+            />
+          ) : currentPage === "orders" ? (
+            <OrdersOverview
+              orders={orders}
+              loading={ordersLoading}
+              error={ordersError}
+              discountCode={selectedOrderDiscount}
+            />
+          ) : (
+            <>
+          <section className="manager-card dashboard-card">
+            <header className="manager-header">
+              <div>
+                <h1>Discount Management</h1>
+              </div>
+              <div className="header-actions">
+                <button className="button button-secondary" onClick={loadAll} disabled={loading || submitting}>
+                  <span className="refresh-icon" aria-hidden="true">↻</span>
+                  Refresh
+                </button>
+              </div>
+            </header>
 
         <section className="dashboard-stats" aria-label="Discount summary">
           <article className="stat-card">
@@ -324,7 +431,7 @@ function Dashboard({ onLogout, onSessionExpired }) {
           </div>
         )}
 
-        <section className="discount-section">
+        <section className="discount-section" id="discount-codes">
           <div className="section-title-row">
             <h2>Discount Codes</h2>
           </div>
@@ -408,18 +515,24 @@ function Dashboard({ onLogout, onSessionExpired }) {
             onToggleAll={handleToggleAll}
           />
         </section>
-      </section>
+          </section>
 
-      <ActivityLog logs={logs} onClear={handleClearLogs} />
+          <div id="activity-logs">
+            <ActivityLog logs={logs} onClear={handleClearLogs} />
+          </div>
 
-      <ConfirmModal
-        open={modalOpen}
-        count={unselectedActiveIds.length}
-        onCancel={() => setModalOpen(false)}
-        onConfirm={handleConfirmDeactivate}
-        submitting={submitting}
-      />
-    </main>
+          <ConfirmModal
+            open={modalOpen}
+            count={unselectedActiveIds.length}
+            onCancel={() => setModalOpen(false)}
+            onConfirm={handleConfirmDeactivate}
+            submitting={submitting}
+          />
+            </>
+          )}
+        </main>
+      </div>
+    </div>
   );
 }
 
@@ -470,6 +583,7 @@ function LoginScreen({ error, isSubmitting, onLogin }) {
 
 export default function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [username, setUsername] = useState("");
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
@@ -477,9 +591,18 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
 
+    if (window.location.hash.startsWith("#/")) {
+      window.history.replaceState(null, "", window.location.hash.slice(1));
+    } else if (window.location.pathname === "/") {
+      window.history.replaceState(null, "", `/dashboard${window.location.search}`);
+    }
+
     checkAdminSessionApi()
-      .then(() => {
-        if (!cancelled) setIsAuthenticated(true);
+      .then((session) => {
+        if (!cancelled) {
+          setUsername(session.username || "");
+          setIsAuthenticated(true);
+        }
       })
       .catch((err) => {
         if (!cancelled && err.status !== 401) setAuthError(err.message);
@@ -501,7 +624,8 @@ export default function App() {
     setIsSubmitting(true);
     setAuthError("");
     try {
-      await loginAdminApi(username, password);
+      const session = await loginAdminApi(username, password);
+      setUsername(session.username || username);
       setIsAuthenticated(true);
     } catch (err) {
       setAuthError(err.message);
@@ -515,15 +639,18 @@ export default function App() {
     try {
       await logoutAdminApi();
       setIsAuthenticated(false);
+      setUsername("");
     } catch (err) {
       setAuthError(err.message);
       setIsAuthenticated(false);
+      setUsername("");
     }
   }
 
   const handleSessionExpired = useCallback(() => {
     setAuthError("Your session expired. Please sign in again.");
     setIsAuthenticated(false);
+    setUsername("");
   }, []);
 
   if (isCheckingSession) {
@@ -549,6 +676,7 @@ export default function App() {
 
   return (
     <Dashboard
+      username={username}
       onLogout={handleLogout}
       onSessionExpired={handleSessionExpired}
     />

@@ -1,0 +1,74 @@
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f6fb;
+}
+
+.admin-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.admin-main .dashboard-shell {
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 34px 48px;
+}
+
+.admin-main .dashboard-shell .manager-card {
+  padding: 0 26px 18px;
+}
+
+.admin-main .dashboard-shell .manager-header {
+  padding: 18px 0;
+}
+
+.admin-main .dashboard-shell .manager-header h1 {
+  font-size: 24px;
+}
+
+.admin-main .dashboard-shell .header-actions .button {
+  min-height: 36px;
+}
+
+.admin-main .dashboard-shell .activity-card {
+  margin-top: 18px;
+}
+
+.admin-main .dashboard-shell .error-banner,
+.admin-main .dashboard-shell .success-banner {
+  margin-inline: 0;
+}
+
+.admin-main .dashboard-shell .discount-section {
+  scroll-margin-top: 20px;
+}
+
+.admin-main .dashboard-shell .dashboard-stats {
+  scroll-margin-top: 20px;
+}
+
+.admin-main .activity-card {
+  scroll-margin-top: 20px;
+}
+
+.theme-dark.admin-layout {
+  background: #101117;
+}
+
+@media (max-width: 860px) {
+  .admin-layout {
+    display: block;
+  }
+
+  .admin-main .dashboard-shell {
+    padding: 22px 18px 36px;
+  }
+}
+
+@media (max-width: 600px) {
+  .admin-main .dashboard-shell {
+    padding: 16px 12px 28px;
+  }
+}

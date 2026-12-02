@@ -1,0 +1,95 @@
+
+import {
+  getOrdersWithDiscounts,
+} from "../models/analyticsModel.js";
+
+export async function getDiscountOrders(req, res) {
+  try {
+    const orders = await getOrdersWithDiscounts();
+
+    return res.status(200).json({
+      success: true,
+      totalOrders: orders.length,
+      orders,
+    });
+  } catch (error) {
+    console.error("Analytics Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+
+
+
+export async function getDiscountAnalytics(req, res) {
+  try {
+    const orders = await getOrdersWithDiscounts();
+
+    const analytics = {};
+
+    for (const order of orders) {
+      for (const code of [...new Set(order.discountCodes)]) {
+        if (!analytics[code]) {
+          analytics[code] = {
+            discountCode: code,
+            totalOrders: 0,
+            currencies: {},
+          };
+        }
+
+        const currency = order.currency;
+
+        if (!analytics[code].currencies[currency]) {
+          analytics[code].currencies[currency] = {
+            revenue: 0,
+            discountAmount: 0,
+          };
+        }
+
+        const currencyData = analytics[code].currencies[currency];
+
+        currencyData.revenue += order.totalPrice;
+
+        // Exact discount allocation for this code
+        currencyData.discountAmount +=
+          order.codeAllocations[code] || 0;
+
+        analytics[code].totalOrders++;
+      }
+    }
+
+    const result = Object.values(analytics).map((item) => ({
+      ...item,
+      currencies: Object.fromEntries(
+        Object.entries(item.currencies).map(([currency, values]) => [
+          currency,
+          {
+            revenue: Number(values.revenue.toFixed(2)),
+            discountAmount: Number(
+              values.discountAmount.toFixed(2)
+            ),
+          },
+        ])
+      ),
+    }));
+
+    return res.json({
+      success: true,
+      totalOrders: orders.length,
+      totalDiscountCodes: result.length,
+      analytics: result,
+    });
+
+  } catch (error) {
+    console.error("Discount Analytics Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
+

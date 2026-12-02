@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/discounts", "destination": "/index.html" },
+    { "source": "/orders", "destination": "/index.html" }
+  ]
+}
