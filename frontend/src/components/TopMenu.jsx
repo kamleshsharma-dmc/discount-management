@@ -41,7 +41,7 @@ export default function TopMenu({
   return (
     <header className="admin-top-menu">
       <div className="top-menu-heading">
-        <span className="top-menu-eyebrow">ADMINISTRATION</span>
+        {/* <span className="top-menu-eyebrow">ADMINISTRATION</span> */}
         <strong>{pageTitle}</strong>
       </div>
 
