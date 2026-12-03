@@ -91,6 +91,15 @@ export async function fetchDiscountOrdersApi({ after, discountCode } = {}) {
   return request(`analytics/orders${query ? `?${query}` : ""}`);
 }
 
+export async function fetchDiscountOrderProductsApi(orderId, { after } = {}) {
+  const params = new URLSearchParams();
+  if (after) params.set("after", after);
+
+  const query = params.toString();
+  const path = `analytics/orders/${encodeURIComponent(orderId)}/products`;
+  return request(`${path}${query ? `?${query}` : ""}`);
+}
+
 export async function clearActivityLogsApi() {
   const data = await request("activity-log", { method: "DELETE" });
   return data.logs || [];

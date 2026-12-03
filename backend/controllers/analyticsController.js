@@ -1,5 +1,6 @@
 
 import {
+  getDiscountOrderProductsPage,
   getDiscountOrdersPage,
   getOrdersWithDiscounts,
 } from "../models/analyticsModel.js";
@@ -37,6 +38,29 @@ export async function getDiscountOrders(req, res) {
   }
 }
 
+export async function getDiscountOrderProducts(req, res) {
+  const { orderId } = req.params;
+  const { after = null } = req.query;
+
+  if (
+    !/^gid:\/\/shopify\/Order\/\d+$/.test(orderId) ||
+    (after !== null &&
+      (typeof after !== "string" || after.length > 2048))
+  ) {
+    return res.status(400).json({ message: "Invalid order ID or product cursor." });
+  }
+
+  try {
+    const page = await getDiscountOrderProductsPage(orderId, after);
+    return res.status(200).json(page);
+  } catch (error) {
+    console.error("Order Products Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message,
+    });
+  }
+}
 
 
 export async function getDiscountAnalytics(req, res) {

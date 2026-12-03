@@ -1,6 +1,8 @@
 
+import { useState } from "react";
 import "./OrdersOverview.css";
 import { handleRouteClick } from "../navigation";
+import { fetchDiscountOrderProductsApi } from "../services/discountApi";
 
 function formatCurrency(value, currency) {
   const amount = Number(value) || 0;
@@ -24,6 +26,116 @@ function formatOrderDate(value) {
   return Number.isNaN(date.getTime())
     ? "Date unavailable"
     : date.toLocaleString();
+}
+
+function OrderProducts({ order, currency }) {
+  const [products, setProducts] = useState(order.products || []);
+  const [pageInfo, setPageInfo] = useState(
+    order.productsPageInfo || { hasNextPage: false, endCursor: null }
+  );
+  const [cursorHistory, setCursorHistory] = useState([null]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  async function changePage(direction) {
+    if (loading) return;
+
+    const currentPageIndex = cursorHistory.length - 1;
+    if (direction === "previous" && currentPageIndex === 0) return;
+    if (direction === "next" && !pageInfo.hasNextPage) return;
+
+    const after =
+      direction === "next"
+        ? pageInfo.endCursor
+        : cursorHistory[currentPageIndex - 1];
+    if (direction === "next" && !after) return;
+
+    setLoading(true);
+    setError("");
+    try {
+      const data = await fetchDiscountOrderProductsApi(order.id, { after });
+      setProducts(data.products || []);
+      setPageInfo(data.pageInfo || { hasNextPage: false, endCursor: null });
+      setCursorHistory((history) =>
+        direction === "next" ? [...history, after] : history.slice(0, -1)
+      );
+    } catch (requestError) {
+      setError(requestError.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="order-products-section">
+      <div className="order-products-scroll">
+        <table className="order-products-table">
+          <caption className="visually-hidden">
+            Products and pricing for {order.orderName || "this order"}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Product</th>
+              <th scope="col">SKU</th>
+              <th scope="col">Qty</th>
+              <th scope="col">Unit</th>
+              <th scope="col">Subtotal</th>
+              <th scope="col">Discount</th>
+              <th scope="col">Net</th>
+            </tr>
+          </thead>
+          <tbody>
+            {products.map((product, index) => (
+              <tr key={`${product.sku || product.productName}-${index}`}>
+                <td>
+                  <strong>{product.productName}</strong>
+                  {product.variantName && <small>{product.variantName}</small>}
+                </td>
+                <td>{product.sku || "—"}</td>
+                <td>{product.quantity ?? 0}</td>
+                <td>{formatCurrency(product.price, currency)}</td>
+                <td>{formatCurrency(product.lineTotal, currency)}</td>
+                <td className="product-discount">
+                  -{formatCurrency(product.discountAmount, currency)}
+                </td>
+                <td>
+                  <strong>
+                    {formatCurrency(product.discountedLineTotal, currency)}
+                  </strong>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {error && <div className="product-page-error" role="alert">{error}</div>}
+
+      {(cursorHistory.length > 1 || pageInfo.hasNextPage) && (
+        <nav className="product-pagination" aria-label={`Products for ${order.orderName}`}>
+          <button
+            type="button"
+            className="orders-page-button"
+            onClick={() => changePage("previous")}
+            disabled={loading || cursorHistory.length === 1}
+          >
+            Previous
+          </button>
+          <span>
+            {loading ? "Loading" : `${products.length} items · Page ${cursorHistory.length}`}
+          </span>
+          <button
+            type="button"
+            className="orders-page-button"
+            onClick={() => changePage("next")}
+            disabled={loading || !pageInfo.hasNextPage}
+          >
+            Next
+          </button>
+        </nav>
+      )}
+    </div>
+  );
 }
 
 export default function OrdersOverview({
@@ -71,7 +183,7 @@ export default function OrdersOverview({
       {loading ? (
         <div className="orders-state" role="status">
           <span className="spinner" />
-          Loading orders…
+          Loading orders...
         </div>
       ) : orders.length === 0 ? (
         <div className="orders-state">
@@ -138,70 +250,8 @@ export default function OrdersOverview({
                 </div>
 
                 {/* Products Table */}
-                {products.length > 0 ? (
-                  <div className="order-products-scroll">
-                    <table className="order-products-table">
-                      <caption className="visually-hidden">
-                        Products and pricing for {order.orderName || "this order"}
-                      </caption>
-                      <thead>
-                        <tr>
-                          <th scope="col">Product</th>
-                          <th scope="col">SKU</th>
-                          <th scope="col">Qty</th>
-                          <th scope="col">Unit</th>
-                          <th scope="col">Subtotal</th>
-                          <th scope="col">Discount</th>
-                          <th scope="col">Net</th>
-                        </tr>
-                      </thead>
-
-                      <tbody>
-                        {products.map((product, index) => (
-                          <tr
-                            key={`${product.sku || product.productName}-${index}`}
-                          >
-                            <td>
-                              <strong>{product.productName}</strong>
-
-                              {product.variantName && (
-                                <small>{product.variantName}</small>
-                              )}
-                            </td>
-
-                            <td>{product.sku || "—"}</td>
-
-                            <td>{product.quantity ?? 0}</td>
-
-                            <td>
-                              {formatCurrency(product.price, currency)}
-                            </td>
-
-                            <td>
-                              {formatCurrency(product.lineTotal, currency)}
-                            </td>
-
-                            <td className="product-discount">
-                              -
-                              {formatCurrency(
-                                product.discountAmount,
-                                currency
-                              )}
-                            </td>
-
-                            <td>
-                              <strong>
-                                {formatCurrency(
-                                  product.discountedLineTotal,
-                                  currency
-                                )}
-                              </strong>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
+                {products.length > 0 || order.productsPageInfo?.hasNextPage ? (
+                  <OrderProducts order={order} currency={currency} />
                 ) : (
                   <p className="order-no-products">
                     No product details available.

@@ -246,7 +246,7 @@ async function fetchOrdersPage(first, after, discountCode) {
               }
             }
 
-            lineItems(first: 25) {
+            lineItems(first: 100) {
               pageInfo {
                 hasNextPage
                 endCursor

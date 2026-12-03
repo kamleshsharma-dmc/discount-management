@@ -1056,3 +1056,39 @@
   color: #77798a;
   background: #17181f;
 }
+
+.product-pagination {
+  display: flex;
+  min-height: 46px;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  border-top: 1px solid #eff0f4;
+  padding: 6px 16px;
+  color: #777f92;
+  font-size: 11px;
+}
+
+.product-pagination .orders-page-button {
+  min-height: 29px;
+  padding: 0 9px;
+  font-size: 10px;
+}
+
+.product-page-error {
+  padding: 8px 16px;
+  color: #c44755;
+  font-size: 11px;
+}
+
+.dashboard-shell.theme-dark .product-pagination {
+  border-color: #292a34;
+  color: #aaadba;
+}
+
+@media (max-width: 600px) {
+  .product-pagination {
+    justify-content: center;
+    padding-inline: 8px;
+  }
+}
