@@ -318,3 +318,80 @@
     padding-right: 16px;
   }
 }
+
+/* =====================================
+   ATTRACTIVE BACK BUTTON
+===================================== */
+
+.orders-back-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: fit-content;
+  min-height: 40px;
+  box-sizing: border-box;
+  margin-bottom: 15px;
+  padding: 0 16px;
+
+  color: #5549c7;
+  background: #f3f1ff;
+  border: 1px solid #e2defe;
+  border-radius: 10px;
+
+  font-size: 12px;
+  font-weight: 750;
+  text-decoration: none;
+
+  box-shadow: 0 3px 10px rgba(85, 73, 199, 0.06);
+  transition: all 0.25s ease;
+}
+
+.orders-back-link span {
+  font-size: 19px;
+  line-height: 1;
+  transition: transform 0.25s ease;
+}
+
+.orders-back-link:hover {
+  color: #ffffff;
+  background: #5549c7;
+  border-color: #5549c7;
+  text-decoration: none;
+  transform: translateX(-3px);
+  box-shadow: 0 6px 16px rgba(85, 73, 199, 0.2);
+}
+
+.orders-back-link:hover span {
+  transform: translateX(-3px);
+}
+
+.orders-back-link:focus-visible {
+  outline: 3px solid rgba(85, 73, 199, 0.3);
+  outline-offset: 3px;
+}
+
+/* DARK MODE */
+
+.dashboard-shell.theme-dark .orders-back-link {
+  color: #d3ceff;
+  background: #292640;
+  border-color: #48416f;
+}
+
+.dashboard-shell.theme-dark .orders-back-link:hover {
+  color: #ffffff;
+  background: #5549c7;
+  border-color: #5549c7;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+  .orders-back-link {
+    min-height: 38px;
+    padding: 0 13px;
+    font-size: 11px;
+    margin-bottom: 12px;
+  }
+}

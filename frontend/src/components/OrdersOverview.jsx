@@ -45,7 +45,7 @@ export default function OrdersOverview({
             onClick={handleRouteClick}
           >
             <span aria-hidden="true">←</span>
-            Back to Dashboard
+            Back
           </a>
           <h1 id="orders-title">
             {discountCode ? `Orders for ${discountCode}` : "Orders"}

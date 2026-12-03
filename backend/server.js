@@ -42,7 +42,7 @@ app.use(express.json());
 app.use(express.static("public"));
 app.use("/api/auth", authRoutes);
 app.use("/api", requireAdminSession, discountRoutes);
-app.use("/api/analytics", analyticsRoutes);
+app.use("/api/analytics", requireAdminSession, analyticsRoutes);
 
 // app.listen(PORT, () => {
 //   console.log(`Server running at http://localhost:${PORT}`);
