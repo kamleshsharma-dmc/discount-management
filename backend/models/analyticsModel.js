@@ -50,6 +50,7 @@ function getMoneyAmount(moneySet) {
 }
 
 // Calculate discount allocation code-wise.
+
 function calculateCodeAllocations(order) {
   const codeAllocations = {};
 
@@ -70,7 +71,6 @@ function calculateCodeAllocations(order) {
     }
 
     const code = application.code;
-
     if (!code) continue;
 
     const amount = getMoneyAmount(
@@ -81,6 +81,16 @@ function calculateCodeAllocations(order) {
       (codeAllocations[code] || 0) + amount;
   }
 
+  // Fallback: agar order mein sirf ek discount code hai
+  // aur allocation nahi mila, to total order discount use karo.
+  if (
+    Object.keys(codeAllocations).length === 0 &&
+    order.discountCodes?.length === 1
+  ) {
+    codeAllocations[order.discountCodes[0]] =
+      getMoneyAmount(order.currentTotalDiscountsSet);
+  }
+
   return Object.fromEntries(
     Object.entries(codeAllocations).map(([code, amount]) => [
       code,
@@ -88,6 +98,7 @@ function calculateCodeAllocations(order) {
     ])
   );
 }
+
 
 // Format product details.
 function formatOrderProducts(lineItems) {
