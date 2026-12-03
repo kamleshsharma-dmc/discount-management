@@ -82,8 +82,13 @@ export async function fetchDiscountAnalyticsApi() {
   return request("analytics/discounts");
 }
 
-export async function fetchDiscountOrdersApi() {
-  return request("analytics/orders");
+export async function fetchDiscountOrdersApi({ after, discountCode } = {}) {
+  const params = new URLSearchParams();
+  if (after) params.set("after", after);
+  if (discountCode) params.set("discountCode", discountCode);
+
+  const query = params.toString();
+  return request(`analytics/orders${query ? `?${query}` : ""}`);
 }
 
 export async function clearActivityLogsApi() {

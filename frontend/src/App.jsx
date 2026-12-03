@@ -57,8 +57,14 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
   const [ordersError, setOrdersError] = useState("");
+  const [ordersPageInfo, setOrdersPageInfo] = useState({
+    hasNextPage: false,
+    endCursor: null,
+  });
+  const [ordersCursorHistory, setOrdersCursorHistory] = useState([null]);
   const successTimer = useRef(null);
   const successExitTimer = useRef(null);
+  const ordersRequestId = useRef(0);
 
   useEffect(() => {
     function syncPageFromHash() {
@@ -209,13 +215,24 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
   useEffect(() => {
     if (currentPage !== "orders") return undefined;
     let cancelled = false;
+    const requestId = ++ordersRequestId.current;
 
     async function loadOrders() {
+      setOrders([]);
+      setOrdersPageInfo({ hasNextPage: false, endCursor: null });
+      setOrdersCursorHistory([null]);
       setOrdersLoading(true);
       setOrdersError("");
       try {
-        const data = await fetchDiscountOrdersApi();
-        if (!cancelled) setOrders(data.orders || []);
+        const data = await fetchDiscountOrdersApi({
+          discountCode: selectedOrderDiscount,
+        });
+        if (!cancelled) {
+          setOrders(data.orders || []);
+          setOrdersPageInfo(
+            data.pageInfo || { hasNextPage: false, endCursor: null }
+          );
+        }
       } catch (err) {
         if (!cancelled) {
           if (err.status === 401) onSessionExpired();
@@ -229,8 +246,50 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
     loadOrders();
     return () => {
       cancelled = true;
+      if (ordersRequestId.current === requestId) {
+        ordersRequestId.current += 1;
+      }
     };
-  }, [currentPage, onSessionExpired]);
+  }, [currentPage, selectedOrderDiscount, onSessionExpired]);
+
+  async function changeOrdersPage(direction) {
+    if (ordersLoading) return;
+
+    const currentPageIndex = ordersCursorHistory.length - 1;
+    if (direction === "previous" && currentPageIndex === 0) return;
+    if (direction === "next" && !ordersPageInfo.hasNextPage) return;
+
+    const after =
+      direction === "next"
+        ? ordersPageInfo.endCursor
+        : ordersCursorHistory[currentPageIndex - 1];
+    if (direction === "next" && !after) return;
+
+    const requestId = ordersRequestId.current;
+    setOrdersLoading(true);
+    setOrdersError("");
+    try {
+      const data = await fetchDiscountOrdersApi({
+        after,
+        discountCode: selectedOrderDiscount,
+      });
+      if (requestId !== ordersRequestId.current) return;
+
+      setOrders(data.orders || []);
+      setOrdersPageInfo(
+        data.pageInfo || { hasNextPage: false, endCursor: null }
+      );
+      setOrdersCursorHistory((history) =>
+        direction === "next" ? [...history, after] : history.slice(0, -1)
+      );
+    } catch (err) {
+      if (requestId !== ordersRequestId.current) return;
+      if (err.status === 401) onSessionExpired();
+      else setOrdersError(err.message);
+    } finally {
+      if (requestId === ordersRequestId.current) setOrdersLoading(false);
+    }
+  }
 
   function handleToggleOne(id) {
     setSelectedIds((prev) =>
@@ -384,6 +443,10 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
               loading={ordersLoading}
               error={ordersError}
               discountCode={selectedOrderDiscount}
+              hasNextPage={ordersPageInfo.hasNextPage}
+              currentPage={ordersCursorHistory.length}
+              onPreviousPage={() => changeOrdersPage("previous")}
+              onNextPage={() => changeOrdersPage("next")}
             />
           ) : (
             <>

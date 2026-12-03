@@ -1,16 +1,31 @@
 
 import {
+  getDiscountOrdersPage,
   getOrdersWithDiscounts,
 } from "../models/analyticsModel.js";
 
 export async function getDiscountOrders(req, res) {
+  const { after = null, discountCode = "" } = req.query;
+  if (
+    (after !== null &&
+      (typeof after !== "string" || after.length > 2048)) ||
+    typeof discountCode !== "string" ||
+    discountCode.length > 255
+  ) {
+    return res.status(400).json({ message: "Invalid orders page cursor or discount code." });
+  }
+
   try {
-    const orders = await getOrdersWithDiscounts();
+    const page = await getDiscountOrdersPage({
+      first: 10,
+      after,
+      discountCode: discountCode.trim(),
+    });
 
     return res.status(200).json({
       success: true,
-      totalOrders: orders.length,
-      orders,
+      orders: page.orders,
+      pageInfo: page.pageInfo,
     });
   } catch (error) {
     console.error("Analytics Error:", error);
