@@ -55,6 +55,11 @@ export async function fetchDiscountsApi() {
   return data.discounts || [];
 }
 
+export async function fetchDiscountTypesApi() {
+  const data = await request("discount-creation/types");
+  return data.discountTypes || [];
+}
+
 export async function bulkDeactivateApi(ids) {
   const data = await request("discounts/bulk-deactivate", {
     method: "POST",

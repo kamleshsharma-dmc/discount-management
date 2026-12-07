@@ -6,6 +6,8 @@ import discountRoutes from "./routes/discountRoutes.js";
 import { requireAdminSession } from "./middleware/adminAuth.js";
 import connectDB from "./config/db.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
+import createDiscountRoutes from "./routes/createDiscountRoutes.js";
+import influencerRoutes from "./routes/influencerRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -44,6 +46,13 @@ app.use("/api/auth", authRoutes);
 app.use("/api", requireAdminSession, discountRoutes);
 app.use("/api/analytics", requireAdminSession, analyticsRoutes);
 
+// Influencer APIs
+app.use("/api/influencers", influencerRoutes);
+
+app.use("/api/discount-creation",
+  requireAdminSession,
+  createDiscountRoutes
+);
 // app.listen(PORT, () => {
 //   console.log(`Server running at http://localhost:${PORT}`);
 // });

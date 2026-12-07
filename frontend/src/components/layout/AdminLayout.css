@@ -1,7 +1,9 @@
 .admin-layout {
   display: flex;
   min-height: 100vh;
-  background: #f5f6fb;
+  color: var(--admin-text-secondary);
+  background: var(--admin-layout-bg);
+  transition: color 180ms ease, background 180ms ease;
 }
 
 .admin-main {
@@ -9,7 +11,7 @@
   flex: 1;
 }
 
-.admin-main .dashboard-shell {
+.admin-main .admin-page {
   width: 100%;
   max-width: 1440px;
   margin: 0 auto;
@@ -53,22 +55,18 @@
   scroll-margin-top: 20px;
 }
 
-.theme-dark.admin-layout {
-  background: #101117;
-}
-
 @media (max-width: 860px) {
   .admin-layout {
     display: block;
   }
 
-  .admin-main .dashboard-shell {
+  .admin-main .admin-page {
     padding: 22px 18px 36px;
   }
 }
 
 @media (max-width: 600px) {
-  .admin-main .dashboard-shell {
+  .admin-main .admin-page {
     padding: 16px 12px 28px;
   }
 }

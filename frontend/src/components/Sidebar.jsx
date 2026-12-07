@@ -1,30 +1,53 @@
 import { useEffect, useState } from "react";
 import { handleRouteClick } from "../navigation";
 import "./Sidebar.css";
-
+import { TicketPercent,House,Percent,UserStar } from "lucide-react";
 const navigationItems = [
-  { href: "/dashboard", icon: "▦", label: "Dashboard" },
-  { href: "/discounts", icon: "%", label: "Discounts" },
+  { href: "/dashboard", icon: <House size={18} />, label: "Dashboard" },
+  { href: "/discounts", icon: <Percent size={18} />, label: "Discounts" },
+  // { href: "/discounts-create", icon: <TicketPercent size={18} />, label: "Create Discount" },
+  { href: "/influencer", icon: <UserStar size={18} />, label: "Influencer" },
 ];
 
 function getActiveRoute() {
-  return window.location.pathname.replace(/\/+$/, "") === "/discounts"
-    ? "/discounts"
-    : "/dashboard";
+  const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+
+  if (pathname === "/discounts") {
+    return "/discounts";
+  }
+
+  if (
+    pathname === "/discounts-create" ||
+    pathname === "/discounts-create/form"
+  ) {
+    return "/discounts-create";
+  }
+
+  if(pathname === "/influencer"){
+    return "/influencer";
+  }
+
+  return "/dashboard";
 }
 
 export default function Sidebar() {
   const [activeHref, setActiveHref] = useState(getActiveRoute);
 
   useEffect(() => {
-    function syncActiveLink() {
-      setActiveHref(getActiveRoute());
-    }
+  function syncActiveLink() {
+    setActiveHref(getActiveRoute());
+  }
 
-    syncActiveLink();
-    window.addEventListener("popstate", syncActiveLink);
-    return () => window.removeEventListener("popstate", syncActiveLink);
-  }, []);
+  syncActiveLink();
+
+  window.addEventListener("popstate", syncActiveLink);
+  window.addEventListener("routechange", syncActiveLink);
+
+  return () => {
+    window.removeEventListener("popstate", syncActiveLink);
+    window.removeEventListener("routechange", syncActiveLink);
+  };
+}, []);
 
   return (
     <aside className="admin-sidebar">

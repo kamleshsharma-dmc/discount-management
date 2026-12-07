@@ -11,23 +11,31 @@ import {
   loginAdminApi,
   logoutAdminApi,
 } from "./services/discountApi";
-import DiscountTable from "./components/DiscountTable";
-import ConfirmModal from "./components/ConfirmModal";
-import ActivityLog from "./components/ActivityLog";
-import Sidebar from "./components/Sidebar";
-import TopMenu from "./components/TopMenu";
+import DiscountManagement from "./components/DiscountManagement";
+import AdminLayout from "./components/layout/AdminLayout";
 import DashboardOverview from "./components/DashboardOverview";
 import OrdersOverview from "./components/OrdersOverview";
 import "./App.css";
 import "./Dashboard.css";
 import "./Auth.css";
-import "./AdminLayout.css";
+import CreateDiscount from "./components/discount/create";
+import DiscountCreateForm from "./components/discount/DiscountCreateForm";
+import InfluencerList from "./components/influencer/InfluencerList";
 
 function getDashboardPage() {
   const pathname = window.location.pathname.replace(/\/+$/, "") || "/";
+
   if (pathname === "/discounts") return "discounts";
   if (pathname === "/orders") return "orders";
+  if (pathname === "/discounts-create/form") return "discounts-create-form";
+  if (pathname === "/discounts-create") return "discounts-create";
+  if (pathname === "/influencer") return "influencer";
+
   return "dashboard";
+}
+
+function getSelectedDiscountType() {
+  return new URLSearchParams(window.location.search).get("type") || "";
 }
 
 function getSelectedDiscountCode() {
@@ -36,6 +44,9 @@ function getSelectedDiscountCode() {
 
 function Dashboard({ username, onLogout, onSessionExpired }) {
   const [currentPage, setCurrentPage] = useState(getDashboardPage);
+  const [selectedDiscountType, setSelectedDiscountType] = useState(
+    getSelectedDiscountType
+  );
   const [selectedOrderDiscount, setSelectedOrderDiscount] = useState(
     getSelectedDiscountCode
   );
@@ -70,6 +81,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
     function syncPageFromHash() {
       setCurrentPage(getDashboardPage());
       setSelectedOrderDiscount(getSelectedDiscountCode());
+      setSelectedDiscountType(getSelectedDiscountType());
     }
 
     window.addEventListener("popstate", syncPageFromHash);
@@ -408,194 +420,99 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
     }
   }
 
-  const activeCount = discounts.filter(
-    (discount) => String(discount.status).toUpperCase() === "ACTIVE"
-  ).length;
-  const inactiveCount = discounts.length - activeCount;
-
   return (
-    <div className={`admin-layout${isDarkTheme ? " theme-dark" : ""}`}>
-      <Sidebar />
-      <div className="admin-main">
-        <TopMenu
-          username={username}
-          pageTitle={
-            currentPage === "dashboard"
-              ? "Dashboard"
-              : currentPage === "orders"
-                ? "Orders"
+    <AdminLayout
+      username={username}
+      pageTitle={
+        currentPage === "dashboard"
+          ? "Dashboard"
+          : currentPage === "orders"
+            ? "Orders"
+            : currentPage === "influencer"
+              ? "Influencer Management"
+              : currentPage === "discounts-create" ||
+                  currentPage === "discounts-create-form"
+                ? "Create Discount"
                 : "Discounts"
-          }
-          isDarkTheme={isDarkTheme}
-          onThemeToggle={() => setIsDarkTheme((current) => !current)}
-          onLogout={onLogout}
+      }
+      isDarkTheme={isDarkTheme}
+      onThemeToggle={() => setIsDarkTheme((current) => !current)}
+      onLogout={onLogout}
+    >
+      {currentPage === "dashboard" ? (
+        <DashboardOverview
+          data={{ ...(analyticsData || {}), discounts }}
+          loading={analyticsLoading || loading}
+          error={analyticsError || error}
         />
-        <main className={`app-shell dashboard-shell${isDarkTheme ? " theme-dark" : ""}`}>
-          {currentPage === "dashboard" ? (
-            <DashboardOverview
-              data={{ ...(analyticsData || {}), discounts }}
-              loading={analyticsLoading || loading}
-              error={analyticsError || error}
-            />
-          ) : currentPage === "orders" ? (
-            <OrdersOverview
-              orders={orders}
-              loading={ordersLoading}
-              error={ordersError}
-              discountCode={selectedOrderDiscount}
-              hasNextPage={ordersPageInfo.hasNextPage}
-              currentPage={ordersCursorHistory.length}
-              onPreviousPage={() => changeOrdersPage("previous")}
-              onNextPage={() => changeOrdersPage("next")}
-            />
-          ) : (
-            <>
-          <section className="manager-card dashboard-card">
-            <header className="manager-header">
-              <div>
-                <h1>Discount Management</h1>
-              </div>
-              <div className="header-actions">
-                <button className="button button-secondary" onClick={loadAll} disabled={loading || submitting}>
-                  <span className="refresh-icon" aria-hidden="true">↻</span>
-                  Refresh
-                </button>
-              </div>
-            </header>
+      ) : currentPage === "orders" ? (
+        <OrdersOverview
+          orders={orders}
+          loading={ordersLoading}
+          error={ordersError}
+          discountCode={selectedOrderDiscount}
+          hasNextPage={ordersPageInfo.hasNextPage}
+          currentPage={ordersCursorHistory.length}
+          onPreviousPage={() => changeOrdersPage("previous")}
+          onNextPage={() => changeOrdersPage("next")}
+        />
+      ) : currentPage === "discounts-create-form" ? (
+        <DiscountCreateForm
+          discountType={selectedDiscountType}
+          onBack={() => {
+            window.history.pushState({}, "", "/discounts-create");
+            setCurrentPage("discounts-create");
+          }}
+        />
+      ) : currentPage === "discounts-create" ? (
+        <CreateDiscount
+          onClose={() => {
+            window.history.pushState({}, "", "/discounts");
+            setCurrentPage("discounts");
+          }}
+          onContinue={(type) => {
+            setSelectedDiscountType(type);
 
-        <section className="dashboard-stats" aria-label="Discount summary">
-          <article className="stat-card">
-            <strong className="stat-value">{discounts.length}</strong>
-            <span className="stat-label">Total</span>
-          </article>
-          <article className="stat-card stat-card-active">
-            <strong className="stat-value">{activeCount}</strong>
-            <span className="stat-label">Active</span>
-          </article>
-          <article className="stat-card stat-card-inactive">
-            <strong className="stat-value">{inactiveCount}</strong>
-            <span className="stat-label">Inactive</span>
-          </article>
-        </section>
+            window.history.pushState(
+              {},
+              "",
+              `/discounts-create/form?type=${encodeURIComponent(type)}`
+            );
 
-        {error && (
-          <div className="error-banner" role="alert">
-            <span>!</span>
-            {error}
-          </div>
-        )}
-        {successMessage && (
-          <div
-            className={`success-banner${isSuccessMessageExiting ? " is-exiting" : ""}`}
-            role="status"
-          >
-            <span aria-hidden="true">✓</span>
-            {successMessage}
-          </div>
-        )}
-
-        <section className="discount-section" id="discount-codes">
-          <div className="section-title-row">
-            <h2>Discount Codes</h2>
-          </div>
-          <div className="discount-toolbar">
-            <label className="search-field">
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <circle cx="11" cy="11" r="6.5" />
-                <path d="m16 16 4 4" />
-              </svg>
-              <input
-                type="search"
-                value={searchTerm}
-                onChange={(event) => setSearchTerm(event.target.value)}
-                placeholder="Search discounts..."
-                aria-label="Search discounts"
-              />
-            </label>
-            <div className="discount-controls">
-              <div className="filter-actions" aria-label="Discount filters">
-                <button
-                  className="filter-pill"
-                  onClick={() => setDiscountFilter("all")}
-                  aria-pressed={discountFilter === "all"}
-                >
-                  All discounts
-                </button>
-                <button
-                  className="filter-pill"
-                  onClick={handleSelectActive}
-                  aria-pressed={discountFilter === "active"}
-                  disabled={
-                    loading ||
-                    !discounts.some(
-                      (discount) =>
-                        String(discount.status).toUpperCase() === "ACTIVE"
-                    )
-                  }
-                >
-                  Active
-                </button>
-                <button
-                  className="filter-pill"
-                  onClick={() =>
-                    setDiscountFilter((current) =>
-                      current === "deactive" ? "all" : "deactive"
-                    )
-                  }
-                  aria-pressed={discountFilter === "deactive"}
-                >
-                  Deactive
-                </button>
-              </div>
-              <div className="discount-actions">
-                <button
-                  className="button button-success"
-                  onClick={handleActivateSelected}
-                  disabled={selectedExpiredIds.length === 0 || submitting}
-                >
-                  Activate
-                  <span className="button-count">{selectedExpiredIds.length}</span>
-                </button>
-                <button
-                  className="button button-danger"
-                  onClick={() => setModalOpen(true)}
-                  disabled={unselectedActiveIds.length === 0 || submitting}
-                >
-                  Deactivate
-                  <span className="button-count">{unselectedActiveIds.length}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <DiscountTable
-            discounts={discounts}
-            loading={loading}
-            selectedIds={selectedIds}
-            discountFilter={discountFilter}
-            searchTerm={searchTerm}
-            onToggleOne={handleToggleOne}
-            onToggleAll={handleToggleAll}
-          />
-        </section>
-          </section>
-
-          <div id="activity-logs">
-            <ActivityLog logs={logs} onClear={handleClearLogs} />
-          </div>
-
-          <ConfirmModal
-            open={modalOpen}
-            count={unselectedActiveIds.length}
-            onCancel={() => setModalOpen(false)}
-            onConfirm={handleConfirmDeactivate}
-            submitting={submitting}
-          />
-            </>
-          )}
-        </main>
-      </div>
-    </div>
+            setCurrentPage("discounts-create-form");
+          }}
+        />
+      ) : currentPage === "influencer" ? (
+        <InfluencerList />
+      ) : (
+        <DiscountManagement
+          discounts={discounts}
+          selectedIds={selectedIds}
+          discountFilter={discountFilter}
+          searchTerm={searchTerm}
+          logs={logs}
+          loading={loading}
+          submitting={submitting}
+          error={error}
+          successMessage={successMessage}
+          isSuccessMessageExiting={isSuccessMessageExiting}
+          selectedExpiredIds={selectedExpiredIds}
+          unselectedActiveIds={unselectedActiveIds}
+          modalOpen={modalOpen}
+          onRefresh={loadAll}
+          onSearchChange={setSearchTerm}
+          onFilterChange={setDiscountFilter}
+          onSelectActive={handleSelectActive}
+          onActivateSelected={handleActivateSelected}
+          onRequestDeactivate={() => setModalOpen(true)}
+          onCancelDeactivate={() => setModalOpen(false)}
+          onToggleOne={handleToggleOne}
+          onToggleAll={handleToggleAll}
+          onClearLogs={handleClearLogs}
+          onConfirmDeactivate={handleConfirmDeactivate}
+        />
+      )}
+    </AdminLayout>
   );
 }
 
