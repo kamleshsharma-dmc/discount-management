@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { handleRouteClick } from "../navigation";
 import "./Sidebar.css";
-import { TicketPercent,House,Percent,UserStar,Tags } from "lucide-react";
+import { TicketPercent,House,Percent,UserStar,Tags,ChartColumnIncreasing } from "lucide-react";
 const navigationItems = [
   { href: "/dashboard", icon: <House size={18} />, label: "Dashboard" },
   { href: "/discounts", icon: <Percent size={18} />, label: "Discounts" },
   { href: "/discounts-create", icon: <TicketPercent size={18} />, label: "Create Discount" },
   { href: "/influencer", icon: <UserStar size={18} />, label: "Influencer" },
  { href: "/influencer-coupons", icon: <Tags size={18} />,label: "Influencer Coupons"},
+ { href: "/influencer-report",icon: <ChartColumnIncreasing size={18} />, label: "Influencer Report"},
 ];
 
 function getActiveRoute() {
@@ -27,9 +28,13 @@ function getActiveRoute() {
   if(pathname === "/influencer"){
     return "/influencer";
   }
+
   if (pathname === "/influencer-coupons") {
-  return "/influencer-coupons";
-}
+   return "/influencer-coupons";
+  }
+  if (pathname === "/influencer-report") {
+    return "/influencer-report";
+  }
 
   return "/dashboard";
 }

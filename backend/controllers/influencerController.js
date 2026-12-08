@@ -1,6 +1,7 @@
 
 import Influencer from "../models/Influencer.js";
 import { influencerSchema } from "../validations/influencerSchema.js";
+import InfluencerOrder from "../models/InfluencerOrder.js";
 // CREATE INFLUENCER
 export async function createInfluencer(req, res) {
     try {
@@ -243,4 +244,64 @@ function validateInfluencer(data) {
         success: true,
         data: result.data,
     };
+}
+
+// GET ORDERS BY INFLUENCER ID
+export async function getInfluencerOrders(req, res) {
+    try {
+        const { id } = req.params;
+
+        // Validate influencer ID
+        if (!mongoose.Types.ObjectId.isValid(id)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid influencer ID.",
+            });
+        }
+
+        // Check influencer exists
+        const influencer = await Influencer.findById(id);
+
+        if (!influencer) {
+            return res.status(404).json({
+                success: false,
+                message: "Influencer not found.",
+            });
+        }
+
+        // Fetch influencer orders
+        const orders = await InfluencerOrder.find({
+            influencerId: id,
+        }).sort({ orderDate: -1 });
+
+        return res.status(200).json({
+            success: true,
+            influencer: {
+                id: influencer._id,
+                name: influencer.name,
+                email: influencer.email,
+            },
+            total: orders.length,
+            orders: orders.map((order) => ({
+                _id: order._id,
+                shopifyOrderId: order.shopifyOrderId,
+                orderNumber: order.orderNumber,
+                orderDate: order.orderDate,
+                orderValue: order.orderValue,
+                currency: order.currency,
+                couponCode: order.couponCode,
+                orderStatus: order.orderStatus,
+                financialStatus: order.financialStatus,
+                fulfillmentStatus: order.fulfillmentStatus,
+            })),
+        });
+
+    } catch (error) {
+        console.error("Get Influencer Orders Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Failed to fetch influencer orders.",
+        });
+    }
 }

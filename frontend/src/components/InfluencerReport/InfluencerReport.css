@@ -1,0 +1,596 @@
+
+/* =========================================
+   INFLUENCER REPORT PAGE
+========================================= */
+
+.influencer-report-page {
+    width: 100%;
+    min-height: 100%;
+    padding: 0;
+    color: var(--admin-text);
+    background: transparent;
+    box-sizing: border-box;
+}
+
+.influencer-report-page *,
+.influencer-report-page *::before,
+.influencer-report-page *::after {
+    box-sizing: border-box;
+}
+
+/* =========================================
+   PAGE HEADER
+========================================= */
+
+.ir-page-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+}
+
+.ir-page-header h1 {
+    margin: 0 0 7px;
+    font-size: 25px;
+    font-weight: 700;
+    color: var(--admin-text);
+}
+
+.ir-page-header p {
+    margin: 0;
+    color: var(--admin-text-muted);
+    font-size: 14px;
+}
+
+.ir-refresh-button,
+.ir-back-button {
+    border: 1px solid var(--admin-border-strong);
+    background: var(--admin-surface);
+    color: var(--admin-text-secondary);
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.ir-refresh-button:hover,
+.ir-back-button:hover {
+    background: var(--admin-surface-muted);
+    border-color: var(--admin-accent);
+    color: var(--admin-text);
+}
+
+.ir-refresh-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+.ir-back-button {
+    margin-bottom: 15px;
+}
+
+/* =========================================
+   STATS GRID
+========================================= */
+
+.ir-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 25px;
+}
+
+.ir-stat-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    min-width: 0;
+    padding: 21px;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(25, 35, 60, 0.025);
+}
+
+.ir-stat-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    flex-shrink: 0;
+    border-radius: 11px;
+    font-size: 23px;
+    font-weight: 700;
+}
+
+.ir-stat-icon.blue {
+    color: #3975e8;
+    background: #eaf1ff;
+}
+
+.ir-stat-icon.green {
+    color: #159b69;
+    background: #e6f7ef;
+}
+
+.ir-stat-icon.purple {
+    color: #8054d6;
+    background: #f0eaff;
+}
+
+.ir-stat-icon.orange {
+    color: #e28a27;
+    background: #fff2df;
+}
+
+.ir-stat-card p {
+    margin: 0 0 7px;
+    color: var(--admin-text-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.ir-stat-card h2 {
+    margin: 0;
+    color: var(--admin-text);
+    font-size: 23px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   TABLE CARD
+========================================= */
+
+.ir-table-card {
+    overflow: hidden;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+    box-shadow: 0 2px 8px rgba(25, 35, 60, 0.025);
+}
+
+.ir-table-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 21px 22px;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.ir-table-header h2 {
+    margin: 0 0 6px;
+    color: var(--admin-text);
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.ir-table-header p {
+    margin: 0;
+    color: var(--admin-text-muted);
+    font-size: 13px;
+}
+
+/* =========================================
+   SEARCH
+========================================= */
+
+.ir-search-box {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 245px;
+    max-width: 100%;
+    padding: 9px 12px;
+    background: var(--admin-surface-muted);
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+}
+
+.ir-search-box span {
+    color: var(--admin-text-muted);
+    font-size: 20px;
+}
+
+.ir-search-box input {
+    width: 100%;
+    min-width: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--admin-text);
+    font-size: 13px;
+}
+
+.ir-search-box input::placeholder {
+    color: var(--admin-text-muted);
+}
+
+/* =========================================
+   TABLE
+========================================= */
+
+.ir-table-wrapper {
+    width: 100%;
+    overflow-x: auto;
+}
+
+.ir-table {
+    width: 100%;
+    border-collapse: collapse;
+    white-space: nowrap;
+}
+
+.ir-table th {
+    padding: 14px 18px;
+    background: var(--admin-surface-muted);
+    color: var(--admin-text-secondary);
+    font-size: 12px;
+    font-weight: 700;
+    text-align: left;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.ir-table td {
+    padding: 15px 18px;
+    color: var(--admin-text-secondary);
+    font-size: 13px;
+    border-bottom: 1px solid var(--admin-border);
+}
+
+.ir-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.ir-table tbody tr:hover {
+    background: var(--admin-surface-muted);
+}
+
+/* =========================================
+   INFLUENCER NAME
+========================================= */
+
+.ir-name-cell {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.ir-name-cell strong {
+    color: var(--admin-text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.ir-small-avatar,
+.ir-avatar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background: var(--admin-accent-soft);
+    color: var(--admin-accent-text);
+    font-weight: 700;
+}
+
+.ir-small-avatar {
+    width: 33px;
+    height: 33px;
+    font-size: 13px;
+}
+
+/* =========================================
+   VIEW BUTTON
+========================================= */
+
+.ir-view-button {
+    padding: 8px 13px;
+    color: var(--admin-accent-text);
+    background: var(--admin-accent-soft);
+    border: 1px solid var(--admin-accent-border);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.ir-view-button:hover {
+    color: #fff;
+    background: var(--admin-accent);
+    border-color: var(--admin-accent);
+}
+
+/* =========================================
+   ORDER DETAILS
+========================================= */
+
+.ir-amount {
+    color: #159b69 !important;
+    font-weight: 700;
+}
+
+.ir-order-id {
+    color: var(--admin-accent-text) !important;
+    font-weight: 600;
+}
+
+.ir-coupon {
+    display: inline-block;
+    padding: 5px 9px;
+    color: #6c55b5;
+    background: #f1edff;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.ir-order-status,
+.ir-status-badge {
+    display: inline-flex;
+    align-items: center;
+    padding: 5px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: capitalize;
+}
+
+.ir-order-status.paid,
+.ir-status-badge.active {
+    color: #16865c;
+    background: #e5f7ee;
+}
+
+.ir-order-status.pending {
+    color: #b77b20;
+    background: #fff4df;
+}
+
+.ir-order-status.cancelled,
+.ir-status-badge.inactive {
+    color: #d14b4b;
+    background: #ffeded;
+}
+
+.ir-order-status.refunded {
+    color: #8054d6;
+    background: #f0eaff;
+}
+
+.ir-order-status.default {
+    color: var(--admin-text-secondary);
+    background: var(--admin-surface-muted);
+}
+
+.ir-count {
+    padding: 7px 12px;
+    color: var(--admin-accent-text);
+    background: var(--admin-accent-soft);
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+/* =========================================
+   INFLUENCER PROFILE
+========================================= */
+
+.ir-profile-card {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    padding: 20px;
+    margin-bottom: 22px;
+    background: var(--admin-surface);
+    border: 1px solid var(--admin-border);
+    border-radius: 12px;
+}
+
+.ir-avatar {
+    width: 55px;
+    height: 55px;
+    font-size: 22px;
+}
+
+.ir-profile-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.ir-profile-info h2 {
+    margin: 0 0 5px;
+    color: var(--admin-text);
+    font-size: 18px;
+    font-weight: 700;
+}
+
+.ir-profile-info p {
+    margin: 0;
+    color: var(--admin-text-muted);
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+/* =========================================
+   EMPTY / LOADING / ERROR
+========================================= */
+
+.ir-empty {
+    padding: 35px 15px !important;
+    color: var(--admin-text-muted) !important;
+    text-align: center;
+}
+
+.ir-loading {
+    display: flex;
+    min-height: 300px;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    color: var(--admin-text-muted);
+    font-size: 14px;
+}
+
+.ir-spinner {
+    width: 32px;
+    height: 32px;
+    border: 3px solid var(--admin-border);
+    border-top-color: var(--admin-accent);
+    border-radius: 50%;
+    animation: ir-spin 0.8s linear infinite;
+}
+
+@keyframes ir-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.ir-error {
+    padding: 13px 16px;
+    margin-bottom: 20px;
+    color: var(--admin-danger);
+    background: var(--admin-danger-soft);
+    border: 1px solid var(--admin-border);
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+    .ir-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 650px) {
+    .ir-page-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .ir-page-header h1 {
+        font-size: 21px;
+    }
+
+    .ir-stats-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .ir-stat-card {
+        padding: 16px;
+    }
+
+    .ir-stat-card h2 {
+        font-size: 21px;
+    }
+
+    .ir-table-header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 17px;
+    }
+
+    .ir-search-box {
+        width: 100%;
+    }
+
+    .ir-profile-card {
+        flex-wrap: wrap;
+        padding: 15px;
+    }
+
+    .ir-profile-info {
+        flex-basis: calc(100% - 75px);
+    }
+
+    .ir-status-badge {
+        margin-left: 70px;
+    }
+
+    .ir-count {
+        align-self: flex-start;
+    }
+}
+
+
+/* =========================================
+   PAGINATION
+========================================= */
+
+.ir-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    padding: 16px 20px;
+    border-top: 1px solid var(--admin-border);
+    background: var(--admin-surface);
+}
+
+.ir-pagination-info {
+    color: var(--admin-text-muted);
+    font-size: 13px;
+}
+
+.ir-pagination-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.ir-pagination-button {
+    min-width: 34px;
+    height: 34px;
+    padding: 0 10px;
+    border: 1px solid var(--admin-border);
+    border-radius: 6px;
+    background: var(--admin-surface);
+    color: var(--admin-text-secondary);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: 0.2s ease;
+}
+
+.ir-pagination-button:hover:not(:disabled) {
+    color: var(--admin-accent-text);
+    background: var(--admin-accent-soft);
+    border-color: var(--admin-accent-border);
+}
+
+.ir-pagination-button.active {
+    color: #fff;
+    background: var(--admin-accent);
+    border-color: var(--admin-accent);
+}
+
+.ir-pagination-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+@media (max-width: 650px) {
+    .ir-pagination {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .ir-pagination-controls {
+        width: 100%;
+    }
+}
+

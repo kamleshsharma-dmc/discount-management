@@ -9,6 +9,9 @@ import analyticsRoutes from "./routes/analyticsRoutes.js";
 import createDiscountRoutes from "./routes/createDiscountRoutes.js";
 import influencerRoutes from "./routes/influencerRoutes.js";
 import influencerCouponRoutes from "./routes/influencerCouponRoutes.js";
+import shopifyWebhookRoutes from "./routes/shopifyWebhookRoutes.js";
+import influencerReportRoutes from "./routes/influencerReportRoutes.js";
+
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -41,6 +44,7 @@ app.use(
   })
 );
 
+app.use("/api/webhooks/shopify", shopifyWebhookRoutes);
 app.use(express.json());
 app.use(express.static("public"));
 app.use("/api/auth", authRoutes);
@@ -55,6 +59,13 @@ app.use("/api/discount-creation",
   createDiscountRoutes
 );
 app.use("/api", requireAdminSession, discountRoutes);
+
+app.use(
+    "/api/influencer-reports",
+    requireAdminSession,
+    influencerReportRoutes
+);
+
 // app.listen(PORT, () => {
 //   console.log(`Server running at http://localhost:${PORT}`);
 // });

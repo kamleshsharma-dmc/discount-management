@@ -27,10 +27,10 @@ const influencerDiscountAssignmentSchema = new mongoose.Schema(
 );
 
 // One Shopify discount can be assigned to only one influencer
-influencerDiscountAssignmentSchema.index(
-    { shopifyDiscountId: 1 },
-    { unique: true }
-);
+influencerDiscountAssignmentSchema.index({
+    influencerId: 1,
+    shopifyDiscountId: 1,
+});
 
 export default mongoose.model(
     "InfluencerDiscountAssignment",

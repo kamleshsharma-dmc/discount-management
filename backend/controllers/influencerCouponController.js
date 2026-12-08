@@ -258,7 +258,7 @@ export async function getAllDiscountAssignments(req, res) {
 // ASSIGN / UPDATE DISCOUNTS
 
 export async function assignInfluencerDiscounts(req, res) {
-        console.log("GET ALL DISCOUNT ASSIGNMENTS API CALLED");
+        // console.log("GET ALL DISCOUNT ASSIGNMENTS API CALLED");
     try {
         // 1. GET INFLUENCER ID
         const influencerId = String(

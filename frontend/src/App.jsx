@@ -28,6 +28,7 @@ import DiscountCreateForm from "./components/discount/DiscountCreateForm";
 
 import InfluencerList from "./components/influencer/InfluencerList";
 import InfluencerCouponManagement from "./components/influencer/InfluencerCouponManagement";
+import InfluencerReport from "./components/InfluencerReport/InfluencerReport";
 
 // ========================================
 // GET CURRENT PAGE FROM URL
@@ -54,6 +55,10 @@ function getDashboardPage() {
 
   if (pathname === "/influencer-coupons") {
     return "influencer-coupons";
+  }
+
+  if (pathname === "/influencer-report") {
+    return "influencer-report";
   }
 
   return "dashboard";
@@ -666,10 +671,12 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
           ? "Influencer Management"
           : currentPage === "influencer-coupons"
             ? "Influencer Coupons"
-            : currentPage === "discounts-create" ||
-                currentPage === "discounts-create-form"
-              ? "Create Discount"
-              : "Discounts";
+            : currentPage === "influencer-report"
+              ? "Influencer Report"
+              : currentPage === "discounts-create" ||
+                  currentPage === "discounts-create-form"
+                ? "Create Discount"
+                : "Discounts";
 
   // ========================================
   // DASHBOARD UI
@@ -742,6 +749,8 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
         <InfluencerList />
       ) : currentPage === "influencer-coupons" ? (
         <InfluencerCouponManagement />
+      ) : currentPage === "influencer-report" ? (
+        <InfluencerReport />
       ) : (
         <DiscountManagement
           discounts={discounts}
