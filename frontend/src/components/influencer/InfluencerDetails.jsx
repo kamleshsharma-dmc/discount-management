@@ -95,7 +95,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
 
             const [
                 allDiscountsResponse,
-                assignmentsResponse
+                assignmentsResponse,
             ] = await Promise.all([
                 fetchDiscountsApi(),
                 fetchAllDiscountAssignmentsApi(),
@@ -114,37 +114,20 @@ export default function InfluencerDetails({ influencer, onBack }) {
             // FILTER ACTIVE DISCOUNTS
             const activeDiscounts = allDiscounts.filter(isActiveDiscount);
 
-            // MATCH DISCOUNTS WITH ASSIGNMENTS
+            // MATCH CURRENT INFLUENCER ASSIGNMENTS
             const updatedDiscounts = activeDiscounts
                 .map((discount) => {
                     const discountId = getCouponId(discount);
 
-                    const assignment = assignments.find((item) => {
-                        return (
-                            getAssignedDiscountId(item) === discountId
-                        );
-                    });
-
-                    const assignedInfluencerId =
-                        getAssignedInfluencerId(assignment);
-
-                    const isAssignedToCurrentInfluencer =
-                        Boolean(
-                            assignment &&
-                            assignedInfluencerId === influencerId
-                        );
-
-                    const isAssignedToOtherInfluencer =
-                        Boolean(
-                            assignment &&
-                            assignedInfluencerId &&
-                            assignedInfluencerId !== influencerId
-                        );
+                    const isAssignedToCurrentInfluencer = assignments.some(
+                        (assignment) =>
+                            getAssignedDiscountId(assignment) === discountId &&
+                            getAssignedInfluencerId(assignment) === influencerId
+                    );
 
                     return {
                         ...discount,
                         isAssignedToCurrentInfluencer,
-                        isAssignedToOtherInfluencer,
                     };
                 })
                 .filter((discount) => getCouponId(discount));
@@ -153,10 +136,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
 
             // CURRENT INFLUENCER ASSIGNED DISCOUNTS
             const assignedIds = updatedDiscounts
-                .filter(
-                    (discount) =>
-                        discount.isAssignedToCurrentInfluencer
-                )
+                .filter((discount) => discount.isAssignedToCurrentInfluencer)
                 .map(getCouponId);
 
             setSelectedCoupons(assignedIds);
@@ -186,26 +166,17 @@ export default function InfluencerDetails({ influencer, onBack }) {
         setSuccess("");
     };
 
-    // SELECT ALL AVAILABLE DISCOUNTS
+    // SELECT ALL ACTIVE DISCOUNTS
     const handleSelectAll = (checked) => {
-        const availableIds = coupons
-            .filter(
-                (coupon) => !coupon.isAssignedToOtherInfluencer
-            )
-            .map(getCouponId);
+        const allCouponIds = coupons.map(getCouponId);
 
         setSelectedCoupons((prev) => {
             if (checked) {
-                return [
-                    ...new Set([
-                        ...prev,
-                        ...availableIds,
-                    ]),
-                ];
+                return [...new Set([...prev, ...allCouponIds])];
             }
 
             return prev.filter(
-                (id) => !availableIds.includes(id)
+                (id) => !allCouponIds.includes(id)
             );
         });
 
@@ -229,12 +200,9 @@ export default function InfluencerDetails({ influencer, onBack }) {
 
             // PREPARE SELECTED DISCOUNTS
             const selectedDiscounts = coupons
-                .filter((coupon) => {
-                    return (
-                        selectedCoupons.includes(getCouponId(coupon)) &&
-                        !coupon.isAssignedToOtherInfluencer
-                    );
-                })
+                .filter((coupon) =>
+                    selectedCoupons.includes(getCouponId(coupon))
+                )
                 .map((coupon) => ({
                     id: getCouponId(coupon),
                     code: getDiscountCode(coupon),
@@ -271,20 +239,15 @@ export default function InfluencerDetails({ influencer, onBack }) {
             setError(
                 err.message || "Failed to update discount assignments."
             );
-
         } finally {
             setSaving(false);
         }
     };
 
     // SELECT ALL CHECKBOX STATE
-    const availableCoupons = coupons.filter(
-        (coupon) => !coupon.isAssignedToOtherInfluencer
-    );
-
     const allSelected =
-        availableCoupons.length > 0 &&
-        availableCoupons.every((coupon) =>
+        coupons.length > 0 &&
+        coupons.every((coupon) =>
             selectedCoupons.includes(getCouponId(coupon))
         );
 
@@ -327,6 +290,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                 message={error}
                 onDismiss={() => setError("")}
             />
+
             <FeedbackMessage
                 type="success"
                 message={success}
@@ -399,7 +363,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                 </div>
 
                 {/* SELECT ALL */}
-                {!loading && availableCoupons.length > 0 && (
+                {!loading && coupons.length > 0 && (
                     <div className="coupon-select-all">
                         <label>
                             <input
@@ -408,6 +372,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                                 onChange={(e) =>
                                     handleSelectAll(e.target.checked)
                                 }
+                                disabled={saving}
                             />
 
                             Select All Active Discounts
@@ -433,9 +398,6 @@ export default function InfluencerDetails({ influencer, onBack }) {
                             const isSelected =
                                 selectedCoupons.includes(couponId);
 
-                            const isDisabled =
-                                coupon.isAssignedToOtherInfluencer;
-
                             return (
                                 <label
                                     key={couponId}
@@ -447,7 +409,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                                     <input
                                         type="checkbox"
                                         checked={isSelected}
-                                        disabled={isDisabled || saving}
+                                        disabled={saving}
                                         onChange={() =>
                                             handleCouponChange(couponId)
                                         }
