@@ -15,14 +15,10 @@ const PAGE_SIZE = 10;
 // FORMAT CURRENCY
 // ========================================
 
-// ========================================
-// FORMAT COMPACT CURRENCY
-// ========================================
-
 const formatCurrency = (amount, currency = "INR") => {
-    try {
-        const number = Number(amount) || 0;
+    const number = Number(amount) || 0;
 
+    try {
         return new Intl.NumberFormat("en", {
             style: "currency",
             currency: currency || "INR",
@@ -30,12 +26,11 @@ const formatCurrency = (amount, currency = "INR") => {
             compactDisplay: "short",
             maximumFractionDigits: 1,
         }).format(number);
-
     } catch {
         return `₹${new Intl.NumberFormat("en", {
             notation: "compact",
             maximumFractionDigits: 1,
-        }).format(Number(amount) || 0)}`;
+        }).format(number)}`;
     }
 };
 
@@ -79,17 +74,14 @@ const getStatusClass = (status) => {
 function Pagination({ currentPage, totalPages, onPageChange }) {
     if (totalPages <= 1) return null;
 
-    const getPages = () => {
-        const pages = [];
-        const start = Math.max(1, currentPage - 2);
-        const end = Math.min(totalPages, currentPage + 2);
+    const start = Math.max(1, currentPage - 2);
+    const end = Math.min(totalPages, currentPage + 2);
 
-        for (let page = start; page <= end; page++) {
-            pages.push(page);
-        }
+    const pages = [];
 
-        return pages;
-    };
+    for (let page = start; page <= end; page++) {
+        pages.push(page);
+    }
 
     return (
         <div className="ir-pagination">
@@ -107,7 +99,7 @@ function Pagination({ currentPage, totalPages, onPageChange }) {
                     Previous
                 </button>
 
-                {getPages().map((page) => (
+                {pages.map((page) => (
                     <button
                         type="button"
                         key={page}
@@ -152,10 +144,7 @@ export default function InfluencerReport() {
 
     const [search, setSearch] = useState("");
 
-    // Dashboard pagination
     const [currentPage, setCurrentPage] = useState(1);
-
-    // Individual orders pagination
     const [orderPage, setOrderPage] = useState(1);
 
     const [loading, setLoading] = useState(true);
@@ -165,7 +154,7 @@ export default function InfluencerReport() {
     const [detailError, setDetailError] = useState("");
 
     // ========================================
-    // LOAD DASHBOARD REPORT
+    // LOAD DASHBOARD
     // ========================================
 
     const loadDashboard = useCallback(async () => {
@@ -179,7 +168,7 @@ export default function InfluencerReport() {
             ]);
 
             setSummary(
-                summaryResponse.summary || {
+                summaryResponse?.summary || {
                     totalInfluencers: 0,
                     totalOrders: 0,
                     overallSales: 0,
@@ -187,7 +176,7 @@ export default function InfluencerReport() {
                 }
             );
 
-            setInfluencers(salesResponse.influencers || []);
+            setInfluencers(salesResponse?.influencers || []);
         } catch (err) {
             setError(
                 err.status === 401
@@ -208,7 +197,7 @@ export default function InfluencerReport() {
     }, [loadDashboard]);
 
     // ========================================
-    // VIEW INDIVIDUAL INFLUENCER REPORT
+    // VIEW INDIVIDUAL REPORT
     // ========================================
 
     const handleViewReport = async (influencer) => {
@@ -217,19 +206,17 @@ export default function InfluencerReport() {
             return;
         }
 
+        setSelectedInfluencer(influencer);
+        setIndividualReport(null);
+        setOrderPage(1);
+        setDetailLoading(true);
+        setDetailError("");
+        setError("");
+
         try {
-            setSelectedInfluencer(influencer);
-            setIndividualReport(null);
-
-            setOrderPage(1);
-            setDetailLoading(true);
-            setDetailError("");
-            setError("");
-
-            const response =
-                await fetchIndividualInfluencerReportApi(
-                    influencer.influencerId
-                );
+            const response = await fetchIndividualInfluencerReportApi(
+                influencer.influencerId
+            );
 
             setIndividualReport(response);
         } catch (err) {
@@ -251,12 +238,11 @@ export default function InfluencerReport() {
         setSelectedInfluencer(null);
         setIndividualReport(null);
         setDetailError("");
-        setError("");
         setOrderPage(1);
     };
 
     // ========================================
-    // SEARCH INFLUENCERS
+    // SEARCH
     // ========================================
 
     const filteredInfluencers = influencers.filter((influencer) => {
@@ -271,7 +257,7 @@ export default function InfluencerReport() {
     });
 
     // ========================================
-    // DASHBOARD PAGINATION DATA
+    // DASHBOARD PAGINATION
     // ========================================
 
     const totalPages = Math.ceil(
@@ -284,7 +270,7 @@ export default function InfluencerReport() {
     );
 
     // ========================================
-    // INDIVIDUAL ORDERS PAGINATION DATA
+    // INDIVIDUAL ORDERS PAGINATION
     // ========================================
 
     const individualOrders = individualReport?.orders || [];
@@ -325,15 +311,19 @@ export default function InfluencerReport() {
             ======================================== */}
 
             {selectedInfluencer ? (
-                <>
+                <div className="ir-detail-page">
+
+                    {/* HEADER */}
+
                     <div className="ir-page-header ir-detail-header">
-                        <div>
+                        <div className="ir-detail-heading">
                             <button
                                 type="button"
                                 className="ir-back-button"
                                 onClick={handleBack}
                             >
-                                ← Back to Reports
+                                <span>←</span>
+                                Back to Reports
                             </button>
 
                             <h1>Influencer Report</h1>
@@ -341,7 +331,8 @@ export default function InfluencerReport() {
                             <p>
                                 Performance and order details for{" "}
                                 {individualReport?.influencer?.name ||
-                                    selectedInfluencer.name}
+                                    selectedInfluencer.name ||
+                                    "Influencer"}
                             </p>
                         </div>
                     </div>
@@ -359,12 +350,14 @@ export default function InfluencerReport() {
                         </div>
                     ) : individualReport ? (
                         <>
-                            {/* INFLUENCER PROFILE */}
+                            {/* PROFILE */}
 
-                            <div className="ir-profile-card">
+                            <div className="ir-profile-card ir-detail-profile">
                                 <div className="ir-avatar">
                                     {(
-                                        individualReport.influencer?.name || "I"
+                                        individualReport.influencer?.name ||
+                                        selectedInfluencer.name ||
+                                        "I"
                                     )
                                         .charAt(0)
                                         .toUpperCase()}
@@ -372,18 +365,23 @@ export default function InfluencerReport() {
 
                                 <div className="ir-profile-info">
                                     <h2>
-                                        {individualReport.influencer?.name || "-"}
+                                        {individualReport.influencer?.name ||
+                                            selectedInfluencer.name ||
+                                            "-"}
                                     </h2>
 
                                     <p>
-                                        {individualReport.influencer?.email || "-"}
+                                        {individualReport.influencer?.email ||
+                                            selectedInfluencer.email ||
+                                            "-"}
                                     </p>
                                 </div>
 
                                 <span
                                     className={`ir-status-badge ${
                                         String(
-                                            individualReport.influencer?.status
+                                            individualReport.influencer?.status ||
+                                            ""
                                         ).toLowerCase() === "active"
                                             ? "active"
                                             : "inactive"
@@ -394,15 +392,16 @@ export default function InfluencerReport() {
                                 </span>
                             </div>
 
-                            {/* INDIVIDUAL SUMMARY */}
+                            {/* SUMMARY CARDS */}
 
-                            <div className="ir-stats-grid">
+                            <div className="ir-stats-grid ir-detail-stats-grid">
+
                                 <div className="ir-stat-card">
                                     <div className="ir-stat-icon blue">
                                         ▤
                                     </div>
 
-                                    <div>
+                                    <div className="ir-stat-content">
                                         <p>Total Orders</p>
                                         <h2>
                                             {individualReport.summary
@@ -416,7 +415,7 @@ export default function InfluencerReport() {
                                         ₹
                                     </div>
 
-                                    <div>
+                                    <div className="ir-stat-content">
                                         <p>Total Sales</p>
                                         <h2>
                                             {formatCurrency(
@@ -432,7 +431,7 @@ export default function InfluencerReport() {
                                         ✓
                                     </div>
 
-                                    <div>
+                                    <div className="ir-stat-content">
                                         <p>Paid Orders</p>
                                         <h2>
                                             {individualReport.summary
@@ -442,12 +441,14 @@ export default function InfluencerReport() {
                                 </div>
                             </div>
 
-                            {/* INFLUENCER ORDERS */}
+                            {/* ORDERS TABLE */}
 
-                            <div className="ir-table-card">
+                            <div className="ir-table-card ir-detail-table-card">
+
                                 <div className="ir-table-header">
                                     <div>
                                         <h2>Influencer Orders</h2>
+
                                         <p>
                                             Orders generated using influencer
                                             coupons
@@ -472,11 +473,11 @@ export default function InfluencerReport() {
                                         </thead>
 
                                         <tbody>
-                                            {paginatedOrders.length ? (
+                                            {paginatedOrders.length > 0 ? (
                                                 paginatedOrders.map(
                                                     (order, index) => (
                                                         <tr
-                                                            key={`${order.shopifyOrderId}-${order.couponCode || index}`}
+                                                            key={`${order.shopifyOrderId || order.orderNumber}-${order.couponCode || index}`}
                                                         >
                                                             <td className="ir-order-id">
                                                                 {order.orderNumber ||
@@ -532,8 +533,6 @@ export default function InfluencerReport() {
                                     </table>
                                 </div>
 
-                                {/* ORDERS PAGINATION */}
-
                                 <Pagination
                                     currentPage={orderPage}
                                     totalPages={orderTotalPages}
@@ -542,11 +541,11 @@ export default function InfluencerReport() {
                             </div>
                         </>
                     ) : null}
-                </>
+                </div>
             ) : (
 
                 /* ========================================
-                    MAIN INFLUENCER REPORT DASHBOARD
+                    MAIN DASHBOARD
                 ======================================== */
 
                 <>
@@ -667,7 +666,7 @@ export default function InfluencerReport() {
                                 </thead>
 
                                 <tbody>
-                                    {paginatedInfluencers.length ? (
+                                    {paginatedInfluencers.length > 0 ? (
                                         paginatedInfluencers.map(
                                             (influencer, index) => (
                                                 <tr
@@ -747,8 +746,6 @@ export default function InfluencerReport() {
                                 </tbody>
                             </table>
                         </div>
-
-                        {/* DASHBOARD PAGINATION */}
 
                         <Pagination
                             currentPage={currentPage}

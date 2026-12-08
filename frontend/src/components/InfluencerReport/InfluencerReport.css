@@ -5,6 +5,7 @@
 
 .influencer-report-page {
     width: 100%;
+    min-width: 0;
     min-height: 100%;
     padding: 0;
     color: var(--admin-text);
@@ -27,30 +28,35 @@
     align-items: center;
     justify-content: space-between;
     gap: 16px;
-    margin-bottom: 24px;
+    margin-bottom: 22px;
 }
 
 .ir-page-header h1 {
-    margin: 0 0 7px;
-    font-size: 25px;
-    font-weight: 700;
+    margin: 0 0 6px;
     color: var(--admin-text);
+    font-size: 24px;
+    font-weight: 700;
 }
 
 .ir-page-header p {
     margin: 0;
     color: var(--admin-text-muted);
-    font-size: 14px;
+    font-size: 13px;
+    line-height: 1.5;
 }
 
 .ir-refresh-button,
 .ir-back-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
     border: 1px solid var(--admin-border-strong);
     background: var(--admin-surface);
     color: var(--admin-text-secondary);
-    padding: 10px 16px;
+    padding: 9px 14px;
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
     cursor: pointer;
     transition: 0.2s ease;
@@ -69,7 +75,7 @@
 }
 
 .ir-back-button {
-    margin-bottom: 15px;
+    margin-bottom: 14px;
 }
 
 /* =========================================
@@ -79,19 +85,20 @@
 .ir-stats-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 18px;
-    margin-bottom: 25px;
+    gap: 16px;
+    margin-bottom: 22px;
 }
 
 .ir-stat-card {
     display: flex;
     align-items: center;
-    gap: 15px;
+    gap: 13px;
     min-width: 0;
-    padding: 21px;
+    min-height: 100px;
+    padding: 18px;
     background: var(--admin-surface);
     border: 1px solid var(--admin-border);
-    border-radius: 12px;
+    border-radius: 11px;
     box-shadow: 0 2px 8px rgba(25, 35, 60, 0.025);
 }
 
@@ -99,11 +106,11 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 48px;
-    height: 48px;
+    width: 46px;
+    height: 46px;
     flex-shrink: 0;
-    border-radius: 11px;
-    font-size: 23px;
+    border-radius: 10px;
+    font-size: 22px;
     font-weight: 700;
 }
 
@@ -128,18 +135,22 @@
 }
 
 .ir-stat-card p {
-    margin: 0 0 7px;
+    margin: 0 0 6px;
     color: var(--admin-text-muted);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 500;
 }
 
 .ir-stat-card h2 {
     margin: 0;
     color: var(--admin-text);
-    font-size: 23px;
+    font-size: 22px;
     font-weight: 700;
     overflow-wrap: anywhere;
+}
+
+.ir-stat-content {
+    min-width: 0;
 }
 
 /* =========================================
@@ -147,10 +158,12 @@
 ========================================= */
 
 .ir-table-card {
+    width: 100%;
+    min-width: 0;
     overflow: hidden;
     background: var(--admin-surface);
     border: 1px solid var(--admin-border);
-    border-radius: 12px;
+    border-radius: 11px;
     box-shadow: 0 2px 8px rgba(25, 35, 60, 0.025);
 }
 
@@ -158,22 +171,22 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 18px;
-    padding: 21px 22px;
+    gap: 16px;
+    padding: 18px 20px;
     border-bottom: 1px solid var(--admin-border);
 }
 
 .ir-table-header h2 {
-    margin: 0 0 6px;
+    margin: 0 0 5px;
     color: var(--admin-text);
-    font-size: 17px;
+    font-size: 16px;
     font-weight: 700;
 }
 
 .ir-table-header p {
     margin: 0;
     color: var(--admin-text-muted);
-    font-size: 13px;
+    font-size: 12px;
 }
 
 /* =========================================
@@ -227,19 +240,19 @@
 }
 
 .ir-table th {
-    padding: 14px 18px;
+    padding: 13px 16px;
     background: var(--admin-surface-muted);
     color: var(--admin-text-secondary);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 700;
     text-align: left;
     border-bottom: 1px solid var(--admin-border);
 }
 
 .ir-table td {
-    padding: 15px 18px;
+    padding: 14px 16px;
     color: var(--admin-text-secondary);
-    font-size: 13px;
+    font-size: 12px;
     border-bottom: 1px solid var(--admin-border);
 }
 
@@ -263,7 +276,7 @@
 
 .ir-name-cell strong {
     color: var(--admin-text);
-    font-size: 13px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -290,7 +303,7 @@
 ========================================= */
 
 .ir-view-button {
-    padding: 8px 13px;
+    padding: 7px 13px;
     color: var(--admin-accent-text);
     background: var(--admin-accent-soft);
     border: 1px solid var(--admin-accent-border);
@@ -335,11 +348,13 @@
 .ir-status-badge {
     display: inline-flex;
     align-items: center;
+    justify-content: center;
     padding: 5px 10px;
     border-radius: 20px;
     font-size: 11px;
     font-weight: 700;
     text-transform: capitalize;
+    white-space: nowrap;
 }
 
 .ir-order-status.paid,
@@ -370,12 +385,16 @@
 }
 
 .ir-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     padding: 7px 12px;
     color: var(--admin-accent-text);
     background: var(--admin-accent-soft);
     border-radius: 20px;
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
+    white-space: nowrap;
 }
 
 /* =========================================
@@ -386,11 +405,11 @@
     display: flex;
     align-items: center;
     gap: 15px;
-    padding: 20px;
-    margin-bottom: 22px;
+    padding: 18px 20px;
+    margin-bottom: 20px;
     background: var(--admin-surface);
     border: 1px solid var(--admin-border);
-    border-radius: 12px;
+    border-radius: 11px;
 }
 
 .ir-avatar {
@@ -407,14 +426,14 @@
 .ir-profile-info h2 {
     margin: 0 0 5px;
     color: var(--admin-text);
-    font-size: 18px;
+    font-size: 17px;
     font-weight: 700;
 }
 
 .ir-profile-info p {
     margin: 0;
     color: var(--admin-text-muted);
-    font-size: 13px;
+    font-size: 12px;
     overflow-wrap: anywhere;
 }
 
@@ -430,13 +449,13 @@
 
 .ir-loading {
     display: flex;
-    min-height: 300px;
+    min-height: 280px;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: 13px;
     color: var(--admin-text-muted);
-    font-size: 14px;
+    font-size: 13px;
 }
 
 .ir-spinner {
@@ -455,76 +474,14 @@
 }
 
 .ir-error {
-    padding: 13px 16px;
-    margin-bottom: 20px;
+    padding: 12px 15px;
+    margin-bottom: 18px;
     color: var(--admin-danger);
     background: var(--admin-danger-soft);
     border: 1px solid var(--admin-border);
     border-radius: 8px;
-    font-size: 13px;
+    font-size: 12px;
 }
-
-/* =========================================
-   RESPONSIVE
-========================================= */
-
-@media (max-width: 1100px) {
-    .ir-stats-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-}
-
-@media (max-width: 650px) {
-    .ir-page-header {
-        align-items: flex-start;
-        flex-wrap: wrap;
-    }
-
-    .ir-page-header h1 {
-        font-size: 21px;
-    }
-
-    .ir-stats-grid {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-
-    .ir-stat-card {
-        padding: 16px;
-    }
-
-    .ir-stat-card h2 {
-        font-size: 21px;
-    }
-
-    .ir-table-header {
-        align-items: flex-start;
-        flex-direction: column;
-        padding: 17px;
-    }
-
-    .ir-search-box {
-        width: 100%;
-    }
-
-    .ir-profile-card {
-        flex-wrap: wrap;
-        padding: 15px;
-    }
-
-    .ir-profile-info {
-        flex-basis: calc(100% - 75px);
-    }
-
-    .ir-status-badge {
-        margin-left: 70px;
-    }
-
-    .ir-count {
-        align-self: flex-start;
-    }
-}
-
 
 /* =========================================
    PAGINATION
@@ -534,15 +491,15 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 15px;
-    padding: 16px 20px;
+    gap: 14px;
+    padding: 14px 18px;
     border-top: 1px solid var(--admin-border);
     background: var(--admin-surface);
 }
 
 .ir-pagination-info {
     color: var(--admin-text-muted);
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .ir-pagination-controls {
@@ -560,7 +517,7 @@
     border-radius: 6px;
     background: var(--admin-surface);
     color: var(--admin-text-secondary);
-    font-size: 12px;
+    font-size: 11px;
     font-weight: 600;
     cursor: pointer;
     transition: 0.2s ease;
@@ -583,7 +540,268 @@
     cursor: not-allowed;
 }
 
+/* =========================================
+   INDIVIDUAL DETAIL PAGE
+========================================= */
+
+.ir-detail-page {
+    width: 100%;
+    min-width: 0;
+}
+
+.ir-detail-header {
+    align-items: flex-start;
+    margin-bottom: 20px;
+}
+
+.ir-detail-heading {
+    width: 100%;
+}
+
+.ir-detail-header h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+}
+
+.ir-detail-header p {
+    line-height: 1.5;
+}
+
+.ir-detail-header .ir-back-button {
+    margin-bottom: 14px;
+}
+
+/* PROFILE */
+
+.ir-detail-profile {
+    min-height: 100px;
+    padding: 18px 22px;
+    margin-bottom: 20px;
+    gap: 15px;
+    transition: box-shadow 0.2s ease;
+}
+
+.ir-detail-profile:hover {
+    box-shadow: 0 5px 16px rgba(25, 35, 60, 0.05);
+}
+
+.ir-detail-profile .ir-avatar {
+    width: 56px;
+    height: 56px;
+    font-size: 22px;
+}
+
+.ir-detail-profile .ir-profile-info h2 {
+    font-size: 17px;
+}
+
+.ir-detail-profile .ir-status-badge {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+/* DETAIL SUMMARY */
+
+.ir-detail-stats-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.ir-detail-stats-grid .ir-stat-card {
+    min-height: 105px;
+    padding: 18px;
+    border-radius: 11px;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ir-detail-stats-grid .ir-stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(25, 35, 60, 0.06);
+}
+
+.ir-detail-stats-grid .ir-stat-icon {
+    width: 45px;
+    height: 45px;
+    font-size: 21px;
+}
+
+.ir-detail-stats-grid .ir-stat-card p {
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+
+.ir-detail-stats-grid .ir-stat-card h2 {
+    font-size: 22px;
+}
+
+/* DETAIL ORDERS TABLE */
+
+.ir-detail-table-card {
+    margin-bottom: 10px;
+}
+
+.ir-detail-table-card .ir-table-header {
+    min-height: 76px;
+    padding: 17px 20px;
+}
+
+.ir-detail-table-card .ir-table-header h2 {
+    font-size: 16px;
+}
+
+.ir-detail-table-card .ir-table-header p {
+    font-size: 12px;
+}
+
+.ir-detail-table-card .ir-table {
+    min-width: 700px;
+}
+
+.ir-detail-table-card .ir-table th {
+    padding: 13px 17px;
+    font-size: 11px;
+}
+
+.ir-detail-table-card .ir-table td {
+    padding: 14px 17px;
+    font-size: 12px;
+}
+
+.ir-detail-table-card .ir-empty {
+    padding: 40px 15px !important;
+}
+
+.ir-detail-table-card .ir-pagination {
+    padding: 13px 18px;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 1100px) {
+    .ir-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ir-detail-stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .ir-detail-stats-grid .ir-stat-card:last-child {
+        grid-column: 1 / -1;
+    }
+}
+
 @media (max-width: 650px) {
+    .ir-page-header {
+        align-items: flex-start;
+        flex-wrap: wrap;
+    }
+
+    .ir-page-header h1 {
+        font-size: 21px;
+    }
+
+    .ir-stats-grid,
+    .ir-detail-stats-grid {
+        grid-template-columns: 1fr;
+        gap: 11px;
+    }
+
+    .ir-detail-stats-grid .ir-stat-card:last-child {
+        grid-column: auto;
+    }
+
+    .ir-stat-card {
+        min-height: 85px;
+        padding: 15px;
+    }
+
+    .ir-stat-card h2 {
+        font-size: 20px;
+    }
+
+    .ir-table-header {
+        align-items: flex-start;
+        flex-direction: column;
+        padding: 15px;
+    }
+
+    .ir-search-box {
+        width: 100%;
+    }
+
+    .ir-profile-card {
+        flex-wrap: wrap;
+        padding: 15px;
+    }
+
+    .ir-profile-info {
+        flex-basis: calc(100% - 70px);
+    }
+
+    .ir-status-badge {
+        margin-left: 60px;
+    }
+
+    .ir-count {
+        align-self: flex-start;
+    }
+
+    .ir-detail-header {
+        margin-bottom: 17px;
+    }
+
+    .ir-detail-header h1 {
+        font-size: 21px;
+    }
+
+    .ir-detail-profile {
+        min-height: auto;
+        gap: 12px;
+        padding: 15px;
+    }
+
+    .ir-detail-profile .ir-avatar {
+        width: 48px;
+        height: 48px;
+        font-size: 19px;
+    }
+
+    .ir-detail-profile .ir-profile-info {
+        flex: 1;
+        flex-basis: calc(100% - 65px);
+    }
+
+    .ir-detail-profile .ir-profile-info h2 {
+        font-size: 16px;
+    }
+
+    .ir-detail-profile .ir-status-badge {
+        margin-left: 60px;
+    }
+
+    .ir-detail-stats-grid .ir-stat-card {
+        min-height: 82px;
+        padding: 14px;
+    }
+
+    .ir-detail-stats-grid .ir-stat-icon {
+        width: 42px;
+        height: 42px;
+    }
+
+    .ir-detail-table-card .ir-table-header {
+        min-height: auto;
+        gap: 10px;
+    }
+
+    .ir-detail-table-card .ir-pagination {
+        padding: 13px 15px;
+    }
+
     .ir-pagination {
         align-items: flex-start;
         flex-direction: column;
@@ -593,4 +811,3 @@
         width: 100%;
     }
 }
-
