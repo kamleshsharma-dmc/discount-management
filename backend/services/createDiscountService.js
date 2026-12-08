@@ -1,7 +1,9 @@
 
-const SHOPIFY_STORE_DOMAIN = process.env.SHOPIFY_STORE_DOMAIN;
-const SHOPIFY_ACCESS_TOKEN = process.env.SHOPIFY_ACCESS_TOKEN;
-const SHOPIFY_API_VERSION = process.env.SHOPIFY_API_VERSION || "2026-10";
+const SHOPIFY_STORE = process.env.SHOPIFY_STORE;
+const SHOPIFY_ADMIN_TOKEN = process.env.SHOPIFY_ADMIN_TOKEN;
+
+const SHOPIFY_API_VERSION =
+  process.env.API_VERSION || "2026-10";
 
 const discountMutations = {
   amount_off_products: `
@@ -62,7 +64,7 @@ const discountMutations = {
 };
 
 export async function createDiscountService(discountType, input) {
-  if (!SHOPIFY_STORE_DOMAIN || !SHOPIFY_ACCESS_TOKEN) {
+  if (!SHOPIFY_STORE || !SHOPIFY_ADMIN_TOKEN) {
     throw new Error("Shopify credentials are missing in .env");
   }
 
@@ -73,12 +75,12 @@ export async function createDiscountService(discountType, input) {
   }
 
   const response = await fetch(
-    `https://${SHOPIFY_STORE_DOMAIN}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`,
+    `https://${SHOPIFY_STORE}/admin/api/${SHOPIFY_API_VERSION}/graphql.json`,
     {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Shopify-Access-Token": SHOPIFY_ACCESS_TOKEN,
+        "X-Shopify-Access-Token": SHOPIFY_ADMIN_TOKEN,
       },
       body: JSON.stringify({
         query: mutation,
@@ -105,7 +107,9 @@ export async function createDiscountService(discountType, input) {
 
   if (mutationResult?.userErrors?.length) {
     throw new Error(
-      mutationResult.userErrors.map((error) => error.message).join(", ")
+      mutationResult.userErrors
+        .map((error) => error.message)
+        .join(", ")
     );
   }
 

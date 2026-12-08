@@ -8,6 +8,7 @@ import connectDB from "./config/db.js";
 import analyticsRoutes from "./routes/analyticsRoutes.js";
 import createDiscountRoutes from "./routes/createDiscountRoutes.js";
 import influencerRoutes from "./routes/influencerRoutes.js";
+import influencerCouponRoutes from "./routes/influencerCouponRoutes.js";
 const app = express();
 const PORT = process.env.PORT || 3000;
 
@@ -48,6 +49,7 @@ app.use("/api/analytics", requireAdminSession, analyticsRoutes);
 
 // Influencer APIs
 app.use("/api/influencers", influencerRoutes);
+app.use("/api/influencer-coupons", influencerCouponRoutes);
 
 app.use("/api/discount-creation",
   requireAdminSession,
