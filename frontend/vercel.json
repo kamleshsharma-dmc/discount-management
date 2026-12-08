@@ -2,6 +2,10 @@
   "rewrites": [
     { "source": "/dashboard", "destination": "/index.html" },
     { "source": "/discounts", "destination": "/index.html" },
-    { "source": "/orders", "destination": "/index.html" }
+    { "source": "/orders", "destination": "/index.html" },
+    { "source": "/discounts-create", "destination": "/index.html" },
+    { "source": "/discounts-create/form", "destination": "/index.html" },
+    { "source": "/influencer", "destination": "/index.html" },
+    { "source": "/influencer-coupons", "destination": "/index.html" }
   ]
 }
