@@ -87,7 +87,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
         }
     }, [influencerId]);
 
-    // LOAD ALL ACTIVE DISCOUNTS AND ASSIGNMENTS
+    // LOAD ACTIVE DISCOUNTS
     const loadCoupons = async () => {
         try {
             setLoading(true);
@@ -103,7 +103,9 @@ export default function InfluencerDetails({ influencer, onBack }) {
 
             const allDiscounts = Array.isArray(allDiscountsResponse)
                 ? allDiscountsResponse
-                : [];
+                : Array.isArray(allDiscountsResponse?.discounts)
+                    ? allDiscountsResponse.discounts
+                    : [];
 
             const assignments = Array.isArray(assignmentsResponse)
                 ? assignmentsResponse
@@ -112,31 +114,66 @@ export default function InfluencerDetails({ influencer, onBack }) {
                     : [];
 
             // FILTER ACTIVE DISCOUNTS
-            const activeDiscounts = allDiscounts.filter(isActiveDiscount);
+            const activeDiscounts = allDiscounts.filter(
+                (discount) =>
+                    isActiveDiscount(discount) &&
+                    getCouponId(discount)
+            );
 
-            // MATCH CURRENT INFLUENCER ASSIGNMENTS
-            const updatedDiscounts = activeDiscounts
-                .map((discount) => {
+            // FILTER DISCOUNTS BASED ON ASSIGNMENT
+            const availableDiscounts = activeDiscounts.filter(
+                (discount) => {
                     const discountId = getCouponId(discount);
 
-                    const isAssignedToCurrentInfluencer = assignments.some(
-                        (assignment) =>
-                            getAssignedDiscountId(assignment) === discountId &&
-                            getAssignedInfluencerId(assignment) === influencerId
+                    const assignment = assignments.find(
+                        (item) =>
+                            getAssignedDiscountId(item) === discountId
                     );
+
+                    // NOT ASSIGNED TO ANY INFLUENCER
+                    if (!assignment) {
+                        return true;
+                    }
+
+                    const assignedInfluencerId =
+                        getAssignedInfluencerId(assignment);
+
+                    // ASSIGNED TO CURRENT INFLUENCER
+                    if (assignedInfluencerId === influencerId) {
+                        return true;
+                    }
+
+                    // ASSIGNED TO ANOTHER INFLUENCER
+                    return false;
+                }
+            );
+
+            // MARK CURRENT INFLUENCER ASSIGNMENTS
+            const updatedDiscounts = availableDiscounts.map(
+                (discount) => {
+                    const discountId = getCouponId(discount);
+
+                    const isAssignedToCurrentInfluencer =
+                        assignments.some(
+                            (assignment) =>
+                                getAssignedDiscountId(assignment) === discountId &&
+                                getAssignedInfluencerId(assignment) === influencerId
+                        );
 
                     return {
                         ...discount,
                         isAssignedToCurrentInfluencer,
                     };
-                })
-                .filter((discount) => getCouponId(discount));
+                }
+            );
 
             setCoupons(updatedDiscounts);
 
             // CURRENT INFLUENCER ASSIGNED DISCOUNTS
             const assignedIds = updatedDiscounts
-                .filter((discount) => discount.isAssignedToCurrentInfluencer)
+                .filter(
+                    (discount) => discount.isAssignedToCurrentInfluencer
+                )
                 .map(getCouponId);
 
             setSelectedCoupons(assignedIds);
@@ -166,7 +203,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
         setSuccess("");
     };
 
-    // SELECT ALL ACTIVE DISCOUNTS
+    // SELECT ALL VISIBLE DISCOUNTS
     const handleSelectAll = (checked) => {
         const allCouponIds = coupons.map(getCouponId);
 
@@ -335,9 +372,13 @@ export default function InfluencerDetails({ influencer, onBack }) {
                         <label>Created Date</label>
                         <strong>
                             {influencer.createdAt
-                                ? new Date(
-                                    influencer.createdAt
-                                ).toLocaleDateString()
+                                ? new Date(influencer.createdAt)
+                                    .toLocaleDateString("en-GB", {
+                                        day: "2-digit",
+                                        month: "2-digit",
+                                        year: "numeric",
+                                    })
+                                    .replaceAll("/", "-")
                                 : "-"}
                         </strong>
                     </div>
@@ -353,7 +394,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                         <h3>Assign Discount Coupons</h3>
 
                         <p>
-                            All active Shopify discounts are displayed here.
+                            Available active discounts and already assigned discounts for this influencer.
                         </p>
                     </div>
 
@@ -375,7 +416,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                                 disabled={saving}
                             />
 
-                            Select All Active Discounts
+                            Select All Available Discounts
                         </label>
                     </div>
                 )}
@@ -389,7 +430,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                         </div>
                     ) : coupons.length === 0 ? (
                         <div className="influencer-coupon-message">
-                            No active discounts found.
+                            No available active discounts found.
                         </div>
                     ) : (
                         coupons.map((coupon) => {
