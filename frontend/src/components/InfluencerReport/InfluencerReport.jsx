@@ -15,15 +15,27 @@ const PAGE_SIZE = 10;
 // FORMAT CURRENCY
 // ========================================
 
+// ========================================
+// FORMAT COMPACT CURRENCY
+// ========================================
+
 const formatCurrency = (amount, currency = "INR") => {
     try {
-        return new Intl.NumberFormat("en-IN", {
+        const number = Number(amount) || 0;
+
+        return new Intl.NumberFormat("en", {
             style: "currency",
             currency: currency || "INR",
-            maximumFractionDigits: 2,
-        }).format(Number(amount || 0));
+            notation: "compact",
+            compactDisplay: "short",
+            maximumFractionDigits: 1,
+        }).format(number);
+
     } catch {
-        return `₹${Number(amount || 0).toLocaleString("en-IN")}`;
+        return `₹${new Intl.NumberFormat("en", {
+            notation: "compact",
+            maximumFractionDigits: 1,
+        }).format(Number(amount) || 0)}`;
     }
 };
 
