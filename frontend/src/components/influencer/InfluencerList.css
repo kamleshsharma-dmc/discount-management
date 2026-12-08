@@ -506,3 +506,18 @@
     outline: none;
     border-color: var(--admin-accent);
 }
+
+.influencer-name-link {
+    border: none;
+    background: transparent;
+    color: #2563eb;
+    font-size: inherit;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0;
+    text-align: left;
+}
+
+.influencer-name-link:hover {
+    text-decoration: underline;
+}

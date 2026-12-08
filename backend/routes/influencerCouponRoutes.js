@@ -5,17 +5,28 @@ import {
   createInfluencerCoupon,
   getInfluencerCoupons,
   getAllInfluencerCoupons,
+  getAllDiscountAssignments,
+  assignInfluencerDiscounts,
 } from "../controllers/influencerCouponController.js";
 
 const router = express.Router();
 
-// Create coupon and assign to influencer
+// 1. Static routes first
+router.get("/assignments", getAllDiscountAssignments);
+
+// 2. Assign / update discounts
+router.put(
+  "/influencer/:influencerId/assign",
+  assignInfluencerDiscounts
+);
+
+// 3. Create influencer coupon
 router.post("/", createInfluencerCoupon);
 
-// Get all influencer coupons
+// 4. Get all influencer coupons
 router.get("/", getAllInfluencerCoupons);
 
-// Get coupons by influencer ID
+// 5. Dynamic route always last
 router.get("/:influencerId", getInfluencerCoupons);
 
 export default router;

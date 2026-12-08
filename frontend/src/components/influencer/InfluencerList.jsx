@@ -10,6 +10,7 @@ import {
 } from "../../services/influencerApi";
 
 import { influencerSchema } from "../validations/influencerSchema";
+import InfluencerDetails from "./InfluencerDetails";
 
 export default function InfluencerList() {
     const [influencers, setInfluencers] = useState([]);
@@ -19,6 +20,9 @@ export default function InfluencerList() {
     const [search, setSearch] = useState("");
     const [showModal, setShowModal] = useState(false);
     const [editingId, setEditingId] = useState(null);
+
+    // SELECTED INFLUENCER DETAILS
+    const [selectedInfluencer, setSelectedInfluencer] = useState(null);
 
     const [currentPage, setCurrentPage] = useState(1);
     const [itemsPerPage, setItemsPerPage] = useState(10);
@@ -71,6 +75,7 @@ export default function InfluencerList() {
     const handleAdd = () => {
         setEditingId(null);
         setErrors({});
+
         setFormData({
             name: "",
             email: "",
@@ -92,69 +97,70 @@ export default function InfluencerList() {
             status: influencer.status || "Active",
         });
 
+        setErrors({});
         setShowModal(true);
     };
 
     // CREATE / UPDATE INFLUENCER
-const handleSubmit = async (e) => {
-    e.preventDefault();
+    const handleSubmit = async (e) => {
+        e.preventDefault();
 
-    if (submitting) return;
+        if (submitting) return;
 
-    // Frontend validation
-    const result = influencerSchema.safeParse({
-        ...formData,
-        name: formData.name.trim(),
-        email: formData.email.trim(),
-        contactNumber: formData.contactNumber.trim(),
-    });
-
-    if (!result.success) {
-        const fieldErrors = {};
-
-        result.error.issues.forEach((issue) => {
-            const field = issue.path[0];
-
-            if (field && !fieldErrors[field]) {
-                fieldErrors[field] = issue.message;
-            }
+        // FRONTEND VALIDATION
+        const result = influencerSchema.safeParse({
+            ...formData,
+            name: formData.name.trim(),
+            email: formData.email.trim(),
+            contactNumber: formData.contactNumber.trim(),
         });
 
-        setErrors(fieldErrors);
-        return;
-    }
+        if (!result.success) {
+            const fieldErrors = {};
 
-    try {
-        setSubmitting(true);
-        setErrors({});
+            result.error.issues.forEach((issue) => {
+                const field = issue.path[0];
 
-        const payload = result.data;
+                if (field && !fieldErrors[field]) {
+                    fieldErrors[field] = issue.message;
+                }
+            });
 
-        if (editingId) {
-            await updateInfluencerApi(editingId, payload);
-            alert("Influencer updated successfully");
-        } else {
-            await createInfluencerApi(payload);
-            alert("Influencer created successfully");
+            setErrors(fieldErrors);
+            return;
         }
 
-        setShowModal(false);
-        setEditingId(null);
+        try {
+            setSubmitting(true);
+            setErrors({});
 
-        await fetchInfluencers();
-    } catch (error) {
-        console.error("Save influencer error:", error);
+            const payload = result.data;
 
-        // Backend validation errors
-        if (error.errors && typeof error.errors === "object") {
-            setErrors(error.errors);
-        } else {
-            alert(error.message);
+            if (editingId) {
+                await updateInfluencerApi(editingId, payload);
+                alert("Influencer updated successfully");
+            } else {
+                await createInfluencerApi(payload);
+                alert("Influencer created successfully");
+            }
+
+            setShowModal(false);
+            setEditingId(null);
+
+            await fetchInfluencers();
+        } catch (error) {
+            console.error("Save influencer error:", error);
+
+            // BACKEND VALIDATION ERRORS
+            if (error.errors && typeof error.errors === "object") {
+                setErrors(error.errors);
+            } else {
+                alert(error.message);
+            }
+        } finally {
+            setSubmitting(false);
         }
-    } finally {
-        setSubmitting(false);
-    }
-};
+    };
 
     // ACTIVATE / DEACTIVATE INFLUENCER
     const handleStatusChange = async (influencer) => {
@@ -181,7 +187,7 @@ const handleSubmit = async (e) => {
         return (
             influencer.name?.toLowerCase().includes(searchValue) ||
             influencer.email?.toLowerCase().includes(searchValue) ||
-            influencer.contactNumber?.includes(searchValue)||
+            influencer.contactNumber?.includes(searchValue) ||
             influencer.status?.toLowerCase().includes(searchValue)
         );
     });
@@ -198,17 +204,30 @@ const handleSubmit = async (e) => {
         startIndex + itemsPerPage
     );
 
-    // Reset page when search changes
+    // RESET PAGE WHEN SEARCH CHANGES
     useEffect(() => {
         setCurrentPage(1);
     }, [search]);
 
-    // Keep current page valid when records change
+    // KEEP CURRENT PAGE VALID
     useEffect(() => {
         if (totalPages > 0 && currentPage > totalPages) {
             setCurrentPage(totalPages);
         }
     }, [currentPage, totalPages]);
+
+    // ========================================
+    // INFLUENCER DETAILS VIEW
+    // ========================================
+
+    if (selectedInfluencer) {
+        return (
+            <InfluencerDetails
+                influencer={selectedInfluencer}
+                onBack={() => setSelectedInfluencer(null)}
+            />
+        );
+    }
 
     return (
         <div className="influencer-page">
@@ -217,7 +236,6 @@ const handleSubmit = async (e) => {
             <div className="influencer-header">
                 <div>
                     <h2>Influencer List</h2>
-                    {/* <p>Manage your influencers and their details.</p> */}
                 </div>
 
                 <button
@@ -232,9 +250,6 @@ const handleSubmit = async (e) => {
             <div className="influencer-card">
 
                 <div className="influencer-toolbar">
-                    {/* <h3>
-            All Influencers ({filteredInfluencers.length})
-          </h3> */}
 
                     <input
                         type="text"
@@ -242,9 +257,11 @@ const handleSubmit = async (e) => {
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
                     />
+
                 </div>
 
                 <div className="influencer-table-wrapper">
+
                     <table className="influencer-table">
 
                         <thead>
@@ -260,6 +277,7 @@ const handleSubmit = async (e) => {
                         </thead>
 
                         <tbody>
+
                             {loading ? (
                                 <tr>
                                     <td colSpan="7" className="table-message">
@@ -275,20 +293,39 @@ const handleSubmit = async (e) => {
                             ) : (
                                 paginatedInfluencers.map((influencer, index) => (
                                     <tr key={influencer._id}>
-                                        <td>{startIndex + index + 1}</td>
 
-                                        <td>{influencer.name}</td>
+                                        <td>
+                                            {startIndex + index + 1}
+                                        </td>
 
-                                        <td>{influencer.email}</td>
+                                        {/* CLICKABLE INFLUENCER NAME */}
+                                        <td>
+                                            <button
+                                                type="button"
+                                                className="influencer-name-link"
+                                                onClick={() =>
+                                                    setSelectedInfluencer(influencer)
+                                                }
+                                            >
+                                                {influencer.name}
+                                            </button>
+                                        </td>
 
-                                        <td>{influencer.contactNumber}</td>
+                                        <td>
+                                            {influencer.email}
+                                        </td>
+
+                                        <td>
+                                            {influencer.contactNumber}
+                                        </td>
 
                                         <td>
                                             <span
-                                                className={`influencer-status ${influencer.status === "Active"
-                                                    ? "active"
-                                                    : "inactive"
-                                                    }`}
+                                                className={`influencer-status ${
+                                                    influencer.status === "Active"
+                                                        ? "active"
+                                                        : "inactive"
+                                                }`}
                                             >
                                                 {influencer.status}
                                             </span>
@@ -307,7 +344,9 @@ const handleSubmit = async (e) => {
 
                                                 <button
                                                     className="edit-btn"
-                                                    onClick={() => handleEdit(influencer)}
+                                                    onClick={() =>
+                                                        handleEdit(influencer)
+                                                    }
                                                 >
                                                     Edit
                                                 </button>
@@ -325,13 +364,17 @@ const handleSubmit = async (e) => {
 
                                             </div>
                                         </td>
+
                                     </tr>
                                 ))
                             )}
+
                         </tbody>
 
                     </table>
+
                 </div>
+
                 {/* PAGINATION */}
                 {!loading && filteredInfluencers.length > 0 && (
                     <div className="influencer-pagination">
@@ -355,14 +398,16 @@ const handleSubmit = async (e) => {
                                 }}
                                 className="pagination-limit"
                             >
-                                <option value={10}>10 </option>
-                                <option value={25}>25 </option>
-                                <option value={50}>50 </option>
+                                <option value={10}>10</option>
+                                <option value={25}>25</option>
+                                <option value={50}>50</option>
                             </select>
 
                             <button
                                 className="pagination-btn"
-                                onClick={() => setCurrentPage((prev) => prev - 1)}
+                                onClick={() =>
+                                    setCurrentPage((prev) => prev - 1)
+                                }
                                 disabled={currentPage === 1}
                             >
                                 Previous
@@ -374,8 +419,9 @@ const handleSubmit = async (e) => {
                             ).map((page) => (
                                 <button
                                     key={page}
-                                    className={`pagination-btn ${currentPage === page ? "active" : ""
-                                        }`}
+                                    className={`pagination-btn ${
+                                        currentPage === page ? "active" : ""
+                                    }`}
                                     onClick={() => setCurrentPage(page)}
                                 >
                                     {page}
@@ -384,7 +430,9 @@ const handleSubmit = async (e) => {
 
                             <button
                                 className="pagination-btn"
-                                onClick={() => setCurrentPage((prev) => prev + 1)}
+                                onClick={() =>
+                                    setCurrentPage((prev) => prev + 1)
+                                }
                                 disabled={currentPage === totalPages}
                             >
                                 Next
@@ -393,6 +441,7 @@ const handleSubmit = async (e) => {
                         </div>
                     </div>
                 )}
+
             </div>
 
             {/* ADD / EDIT MODAL */}
@@ -407,8 +456,11 @@ const handleSubmit = async (e) => {
                     >
 
                         <div className="influencer-modal-header">
+
                             <h3>
-                                {editingId ? "Edit Influencer" : "Add Influencer"}
+                                {editingId
+                                    ? "Edit Influencer"
+                                    : "Add Influencer"}
                             </h3>
 
                             <button
@@ -419,11 +471,13 @@ const handleSubmit = async (e) => {
                             >
                                 ×
                             </button>
+
                         </div>
 
                         <form onSubmit={handleSubmit} noValidate>
 
                             <div className="influencer-form-group">
+
                                 <label>Influencer Name</label>
 
                                 <input
@@ -434,12 +488,17 @@ const handleSubmit = async (e) => {
                                     onChange={handleChange}
                                     required
                                 />
+
                                 {errors.name && (
-                                    <span className="field-error">{errors.name}</span>
+                                    <span className="field-error">
+                                        {errors.name}
+                                    </span>
                                 )}
+
                             </div>
 
                             <div className="influencer-form-group">
+
                                 <label>Email Address</label>
 
                                 <input
@@ -450,12 +509,17 @@ const handleSubmit = async (e) => {
                                     onChange={handleChange}
                                     required
                                 />
+
                                 {errors.email && (
-                                    <span className="field-error">{errors.email}</span>
+                                    <span className="field-error">
+                                        {errors.email}
+                                    </span>
                                 )}
+
                             </div>
 
                             <div className="influencer-form-group">
+
                                 <label>Contact Number</label>
 
                                 <input
@@ -466,13 +530,18 @@ const handleSubmit = async (e) => {
                                     onChange={handleChange}
                                     required
                                 />
+
                                 {errors.contactNumber && (
-                                    <span className="field-error">{errors.contactNumber}</span>
+                                    <span className="field-error">
+                                        {errors.contactNumber}
+                                    </span>
                                 )}
+
                             </div>
 
                             {editingId && (
                                 <div className="influencer-form-group">
+
                                     <label>Status</label>
 
                                     <select
@@ -483,6 +552,7 @@ const handleSubmit = async (e) => {
                                         <option value="Active">Active</option>
                                         <option value="Inactive">Inactive</option>
                                     </select>
+
                                 </div>
                             )}
 
@@ -512,6 +582,7 @@ const handleSubmit = async (e) => {
                             </div>
 
                         </form>
+
                     </div>
                 </div>
             )}

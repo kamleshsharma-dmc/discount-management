@@ -235,30 +235,6 @@
 }
 
 /* ========================================
-   ALERT MESSAGES
-======================================== */
-
-.coupon-alert {
-  padding: 12px 16px;
-  margin-bottom: 18px;
-  border-radius: 7px;
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.coupon-error {
-  background: var(--admin-danger-soft);
-  color: var(--admin-danger);
-  border: 1px solid var(--admin-border);
-}
-
-.coupon-success {
-  background: #eaf8ef;
-  color: #218447;
-  border: 1px solid #ccebd7;
-}
-
-/* ========================================
    COUPON LIST HEADER
 ======================================== */
 
@@ -397,12 +373,6 @@
 /* ========================================
    DARK THEME
 ======================================== */
-
-.admin-layout.theme-dark .coupon-success {
-  background: rgba(33, 132, 71, 0.15);
-  color: #76d69a;
-  border-color: rgba(33, 132, 71, 0.3);
-}
 
 .admin-layout.theme-dark .coupon-status.active {
   background: rgba(33, 132, 71, 0.2);

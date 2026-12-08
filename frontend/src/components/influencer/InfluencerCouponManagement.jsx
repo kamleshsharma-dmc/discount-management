@@ -8,7 +8,9 @@ import {
   createInfluencerCouponApi,
 } from "../../services/influencerCouponApi";
 
+import FeedbackMessage from "../common/FeedbackMessage";
 import "./InfluencerCouponManagement.css";
+
 
 export default function InfluencerCouponManagement() {
   const [influencers, setInfluencers] = useState([]);
@@ -220,19 +222,16 @@ export default function InfluencerCouponManagement() {
         </button>
       </div>
 
-      {/* ERROR MESSAGE */}
-      {error && (
-        <div className="coupon-alert coupon-error">
-          {error}
-        </div>
-      )}
-
-      {/* SUCCESS MESSAGE */}
-      {success && (
-        <div className="coupon-alert coupon-success">
-          {success}
-        </div>
-      )}
+      <FeedbackMessage
+        type="error"
+        message={error}
+        onDismiss={() => setError("")}
+      />
+      <FeedbackMessage
+        type="success"
+        message={success}
+        onDismiss={() => setSuccess("")}
+      />
 
       {/* CREATE COUPON FORM */}
       <div className="coupon-create-card">
