@@ -193,26 +193,37 @@
    SEARCH
 ========================================= */
 
+/* =========================================
+   SEARCH
+========================================= */
+
 .ir-search-box {
     display: flex;
     align-items: center;
     gap: 9px;
-    width: 245px;
+    width: 300px;
     max-width: 100%;
-    padding: 9px 12px;
-    background: var(--admin-surface-muted);
-    border: 1px solid var(--admin-border);
-    border-radius: 8px;
+    min-height: 40px;
+    padding: 0 13px;
+    box-sizing: border-box;
+    border: 1px solid var(--admin-border-strong);
+    border-radius: 9px;
+    outline: none;
+    background: var(--admin-surface-raised);
+    transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .ir-search-box span {
     color: var(--admin-text-muted);
     font-size: 20px;
+    flex-shrink: 0;
 }
 
 .ir-search-box input {
     width: 100%;
     min-width: 0;
+    min-height: 38px;
+    padding: 0;
     border: none;
     outline: none;
     background: transparent;
@@ -222,6 +233,11 @@
 
 .ir-search-box input::placeholder {
     color: var(--admin-text-muted);
+}
+
+.ir-search-box:focus-within {
+    border-color: var(--admin-accent);
+    box-shadow: 0 0 0 3px var(--admin-accent-soft);
 }
 
 /* =========================================

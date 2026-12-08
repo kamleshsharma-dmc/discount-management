@@ -7,6 +7,7 @@ import {
     fetchIndividualInfluencerReportApi,
 } from "../../services/influencerReportApi";
 
+
 import "./InfluencerReport.css";
 
 const PAGE_SIZE = 10;
