@@ -4,7 +4,10 @@ import crypto from "crypto";
 import InfluencerDiscountAssignment from "../models/InfluencerDiscountAssignment.js";
 import InfluencerOrder from "../models/InfluencerOrder.js";
 
-// Verify Shopify webhook HMAC signature
+// ========================================
+// VERIFY SHOPIFY WEBHOOK HMAC
+// ========================================
+
 export function verifyShopifyWebhook(req, res, next) {
     try {
         const secret = process.env.SHOPIFY_API_SECRET;
@@ -21,6 +24,8 @@ export function verifyShopifyWebhook(req, res, next) {
         const hmacHeader = req.get("X-Shopify-Hmac-Sha256");
 
         if (!hmacHeader || !Buffer.isBuffer(req.body)) {
+            console.error("Invalid webhook body or HMAC header.");
+
             return res.status(401).json({
                 success: false,
                 message: "Invalid webhook request.",
@@ -39,13 +44,18 @@ export function verifyShopifyWebhook(req, res, next) {
             receivedBuffer.length !== generatedBuffer.length ||
             !crypto.timingSafeEqual(receivedBuffer, generatedBuffer)
         ) {
+            console.error("Shopify webhook HMAC verification failed.");
+
             return res.status(401).json({
                 success: false,
                 message: "Shopify webhook signature verification failed.",
             });
         }
 
+        console.log("Shopify webhook HMAC verified successfully.");
+
         next();
+
     } catch (error) {
         console.error("Webhook HMAC Error:", error);
 
@@ -56,16 +66,28 @@ export function verifyShopifyWebhook(req, res, next) {
     }
 }
 
-// Handle Shopify orders/create webhook
+// ========================================
+// HANDLE SHOPIFY ORDERS CREATE WEBHOOK
+// ========================================
+
 export async function handleOrderCreated(req, res) {
-    
     try {
+        // STEP 1: Validate request body
+
+        if (!Buffer.isBuffer(req.body)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid webhook body. Expected raw Buffer.",
+            });
+        }
+
+        // STEP 2: Parse Shopify order
+
         const order = JSON.parse(req.body.toString("utf8"));
+
         console.log("========== SHOPIFY ORDER WEBHOOK ==========");
         console.log("Order ID:", order.id);
         console.log("Order Number:", order.name);
-        console.log("Shopify Discount Codes:", discountCodes);
-
 
         if (!order.id) {
             return res.status(400).json({
@@ -74,104 +96,182 @@ export async function handleOrderCreated(req, res) {
             });
         }
 
-        // Read all discount codes applied to this order
+        // STEP 3: GET DISCOUNT CODES
+        // Declare before using anywhere.
+
         const discountCodes = [
             ...new Set(
-                (order.discount_codes || [])
+                (Array.isArray(order.discount_codes)
+                    ? order.discount_codes
+                    : []
+                )
                     .map((item) =>
-                        String(item.code || "").trim().toUpperCase()
+                        String(item?.code || "")
+                            .trim()
+                            .toUpperCase()
                     )
                     .filter(Boolean)
             ),
         ];
 
+        console.log("Shopify Discount Codes:", discountCodes);
+
         if (discountCodes.length === 0) {
+            console.log("No discount codes found on this order.");
+
             return res.status(200).json({
                 success: true,
                 message: "Order received. No discount codes found.",
+                orderId: String(order.id),
+                savedRecords: 0,
             });
         }
 
-        // Find all influencer assignments for these codes
+        // STEP 4: FIND INFLUENCER ASSIGNMENTS
+
         const assignments = await InfluencerDiscountAssignment.find({
-            discountCode: { $in: discountCodes },
-        });
+            discountCode: {
+                $in: discountCodes,
+            },
+        }).lean();
+
+        console.log("Matched Assignments:", assignments.length);
+
+        console.log(
+            "Matched Influencers:",
+            assignments.map((item) => ({
+                influencerId: String(item.influencerId),
+                discountCode: item.discountCode,
+            }))
+        );
 
         if (assignments.length === 0) {
+            console.log("No matching influencer assignments found.");
+
             return res.status(200).json({
                 success: true,
-                message: "Order received. No matching influencer found.",
+                message: "No matching influencer assignment found.",
+                orderId: String(order.id),
+                discountCodes,
+                savedRecords: 0,
             });
         }
+
+        // STEP 5: PREPARE ORDER DETAILS
 
         const orderDate = order.created_at
             ? new Date(order.created_at)
             : new Date();
 
+        if (Number.isNaN(orderDate.getTime())) {
+            throw new Error("Invalid Shopify order date.");
+        }
+
         const orderValue = Number(order.total_price || 0);
+
+        if (!Number.isFinite(orderValue)) {
+            throw new Error("Invalid Shopify order value.");
+        }
+
+        const financialStatus = String(
+            order.financial_status || "PENDING"
+        ).toUpperCase();
 
         const orderStatus = order.cancelled_at
             ? "Cancelled"
-            : order.financial_status || "Pending";
+            : financialStatus;
 
-        const financialStatus = order.financial_status || "pending";
+        const fulfillmentStatus = String(
+            order.fulfillment_status || "UNFULFILLED"
+        ).toUpperCase();
 
-        const fulfillmentStatus =
-            order.fulfillment_status || "unfulfilled";
+        const currency = String(order.currency || "INR").toUpperCase();
 
-        // Group matching codes by influencer.
-        // One influencer gets one record per Shopify order and coupon code.
+        // STEP 6: GROUP COUPONS BY INFLUENCER
+
         const influencerCoupons = new Map();
 
         for (const assignment of assignments) {
+            if (!assignment.influencerId || !assignment.discountCode) {
+                continue;
+            }
+
             const influencerId = String(assignment.influencerId);
+
             const code = String(assignment.discountCode)
                 .trim()
                 .toUpperCase();
 
             if (!influencerCoupons.has(influencerId)) {
-                influencerCoupons.set(influencerId, []);
+                influencerCoupons.set(influencerId, new Set());
             }
 
-            influencerCoupons.get(influencerId).push(code);
+            influencerCoupons.get(influencerId).add(code);
         }
+
+        console.log("Matched Influencer Count:", influencerCoupons.size);
+
+        // STEP 7: SAVE ORDERS IN MONGODB
 
         let savedCount = 0;
 
-        for (const [influencerId, codes] of influencerCoupons) {
-            for (const code of [...new Set(codes)]) {
-                await InfluencerOrder.updateOne(
-                    {
+        for (const [influencerId, couponSet] of influencerCoupons) {
+            for (const code of couponSet) {
+                const filter = {
+                    influencerId,
+                    shopifyOrderId: String(order.id),
+                    couponCode: code,
+                };
+
+                const update = {
+                    $set: {
+                        orderNumber: String(
+                            order.name || order.order_number || ""
+                        ),
+                        orderDate,
+                        orderValue,
+                        currency,
+                        orderStatus,
+                        financialStatus,
+                        fulfillmentStatus,
+                    },
+
+                    $setOnInsert: {
                         influencerId,
                         shopifyOrderId: String(order.id),
                         couponCode: code,
                     },
-                    {
-                        $set: {
-                            orderNumber: String(
-                                order.name || order.order_number || ""
-                            ),
-                            orderDate,
-                            orderValue,
-                            currency: order.currency || "INR",
-                            orderStatus,
-                            financialStatus,
-                            fulfillmentStatus,
-                        },
-                        $setOnInsert: {
-                            influencerId,
-                            shopifyOrderId: String(order.id),
-                            couponCode: code,
-                        },
-                    },
+                };
+
+                const result = await InfluencerOrder.updateOne(
+                    filter,
+                    update,
                     {
                         upsert: true,
+                        runValidators: true,
                     }
                 );
 
-                savedCount++;
+                if (result.upsertedCount > 0 || result.matchedCount > 0) {
+                    savedCount++;
+                }
+
+                console.log("Influencer Order DB Result:", {
+                    influencerId,
+                    shopifyOrderId: String(order.id),
+                    couponCode: code,
+                    matchedCount: result.matchedCount,
+                    modifiedCount: result.modifiedCount,
+                    upsertedCount: result.upsertedCount,
+                    upsertedId: result.upsertedId,
+                });
             }
         }
+
+        // STEP 8: FINAL RESULT
+
+        console.log("Saved Influencer Order Records:", savedCount);
+        console.log("==========================================");
 
         return res.status(200).json({
             success: true,
@@ -187,6 +287,7 @@ export async function handleOrderCreated(req, res) {
         return res.status(500).json({
             success: false,
             message: "Failed to process Shopify order.",
+            error: error.message,
         });
     }
 }
