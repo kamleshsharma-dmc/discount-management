@@ -10,10 +10,10 @@ export default function DiscountTable({
     discounts.length > 0 && selectedIds.length === discounts.length;
 
   return (
-    <table style={{ width: "100%", borderCollapse: "collapse" }}>
+    <table className="legacy-discount-table">
       <thead>
         <tr>
-          <th style={{ textAlign: "left", padding: "10px", borderBottom: "1px solid #ddd" }}>
+          <th>
             <input
               type="checkbox"
               checked={allSelected}
@@ -21,21 +21,21 @@ export default function DiscountTable({
               disabled={discounts.length === 0}
             />
           </th>
-          <th style={{ textAlign: "left", padding: "10px", borderBottom: "1px solid #ddd" }}>Discount Name</th>
-          <th style={{ textAlign: "left", padding: "10px", borderBottom: "1px solid #ddd" }}>Code</th>
-          <th style={{ textAlign: "left", padding: "10px", borderBottom: "1px solid #ddd" }}>Type</th>
-          <th style={{ textAlign: "left", padding: "10px", borderBottom: "1px solid #ddd" }}>Status</th>
-          <th style={{ textAlign: "left", padding: "10px", borderBottom: "1px solid #ddd" }}>Result</th>
+          <th>Discount Name</th>
+          <th>Code</th>
+          <th>Type</th>
+          <th>Status</th>
+          <th>Result</th>
         </tr>
       </thead>
       <tbody>
         {loading ? (
           <tr>
-            <td colSpan="6" style={{ padding: "12px" }}>Loading discounts...</td>
+            <td colSpan="6" className="legacy-table-state">Loading discounts...</td>
           </tr>
         ) : discounts.length === 0 ? (
           <tr>
-            <td colSpan="6" style={{ padding: "12px" }}>No discount codes found.</td>
+            <td colSpan="6" className="legacy-table-state">No discount codes found.</td>
           </tr>
         ) : (
           discounts.map((d) => {
@@ -43,22 +43,22 @@ export default function DiscountTable({
             const result = rowResults[d.id];
             return (
               <tr key={d.id}>
-                <td style={{ padding: "10px", borderBottom: "1px solid #eee" }}>
+                <td>
                   <input
                     type="checkbox"
                     checked={isChecked}
                     onChange={() => onToggleOne(d.id)}
                   />
                 </td>
-                <td style={{ padding: "10px", borderBottom: "1px solid #eee" }}>{d.name}</td>
-                <td style={{ padding: "10px", borderBottom: "1px solid #eee" }}>
+                <td>{d.name}</td>
+                <td>
                   <code>{d.code}</code>
                 </td>
-                <td style={{ padding: "10px", borderBottom: "1px solid #eee" }}>{d.type}</td>
-                <td style={{ padding: "10px", borderBottom: "1px solid #eee" }}>{d.status}</td>
-                <td style={{ padding: "10px", borderBottom: "1px solid #eee" }}>
+                <td>{d.type}</td>
+                <td>{d.status}</td>
+                <td>
                   {result ? (
-                    <span style={{ color: result.success ? "#0b6e43" : "#b91c1c", fontWeight: 600 }}>
+                    <span className={`legacy-result ${result.success ? "legacy-result--success" : "legacy-result--error"}`}>
                       {result.success ? "✓ " : "✕ "}
                       {result.message}
                     </span>

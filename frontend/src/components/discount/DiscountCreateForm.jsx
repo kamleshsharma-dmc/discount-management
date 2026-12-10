@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ArrowLeft, Tag } from "lucide-react";
-import "./DiscountCreateForm.css";
 
 const discountConfig = {
   DiscountCodeBasic: {

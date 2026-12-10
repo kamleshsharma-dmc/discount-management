@@ -9,7 +9,6 @@ import {
 } from "../../services/influencerCouponApi";
 
 import FeedbackMessage from "../common/FeedbackMessage";
-import "./InfluencerDetails.css";
 
 // GET INFLUENCER MONGODB ID
 const getInfluencerId = (influencer) => {

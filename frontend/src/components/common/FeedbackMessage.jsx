@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { AlertCircle, CheckCircle2, X } from "lucide-react";
-import "./FeedbackMessage.css";
 
 export default function FeedbackMessage({
   type = "error",

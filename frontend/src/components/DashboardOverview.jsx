@@ -1,7 +1,6 @@
 
 import { useState } from "react";
-import "./DashboardOverview.css";
-import { handleRouteClick } from "../navigation";
+import { Link } from "react-router-dom";
 import Pagination, { PAGE_SIZE } from "./Pagination";
 
 const UNDERPERFORMING_ORDER_LIMIT = 5;
@@ -254,15 +253,14 @@ export default function DashboardOverview({ data, loading, error }) {
           );
 
           return card.label === "Total Orders" ? (
-            <a
+            <Link
               className="analytics-summary-card analytics-summary-link"
-              href="/orders"
+              to="/orders"
               key={card.label}
               aria-label={`View ${card.value} orders`}
-              onClick={handleRouteClick}
             >
               {contents}
-            </a>
+            </Link>
           ) : (
             <article
               className="analytics-summary-card"
@@ -339,16 +337,15 @@ export default function DashboardOverview({ data, loading, error }) {
                     </td>
 
                     <td>
-                      <a
+                      <Link
                         className="analytics-orders-link"
-                        href={`/orders?discountCode=${encodeURIComponent(
+                        to={`/orders?discountCode=${encodeURIComponent(
                           item.discountCode
                         )}`}
                         aria-label={`View ${item.totalOrders} orders using ${item.discountCode}`}
-                        onClick={handleRouteClick}
                       >
                         {item.totalOrders}
-                      </a>
+                      </Link>
                     </td>
 
                     <td>

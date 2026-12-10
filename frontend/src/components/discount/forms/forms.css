@@ -1,0 +1,842 @@
+/* Shared discount form styles */
+
+/* ================================
+   CREATE DISCOUNT PAGE
+================================ */
+
+.create-discount-page {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  color: #25263a;
+  font-family: var(--sans);
+}
+
+/* ================================
+   TOP HEADER
+================================ */
+
+.create-discount-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.create-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid #e6e7ef;
+  background: #ffffff;
+  color: #55566b;
+  border-radius: 8px;
+  padding: 9px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.create-back-btn:hover {
+  background: #f0efff;
+  color: #6558c8;
+  border-color: #d8d3ff;
+}
+
+.create-discount-method {
+  font-size: 12px;
+  font-weight: 600;
+  color: #6558c8;
+  background: #efedff;
+  padding: 8px 14px;
+  border-radius: 20px;
+}
+
+/* ================================
+   PAGE HEADING
+================================ */
+
+.create-discount-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.create-discount-icon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  display: grid;
+  place-items: center;
+  background: #eeecff;
+  color: #6558c8;
+  border-radius: 12px;
+}
+
+.create-discount-heading h1 {
+  font-size: 24px;
+  font-weight: 700;
+  color: #25263a;
+  line-height: 1.2;
+  margin: 0 0 4px;
+}
+
+.create-discount-heading p {
+  font-size: 12px;
+  color: #898a9c;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* ================================
+   FORM CONTENT
+================================ */
+
+.create-discount-card {
+  width: 100%;
+  box-sizing: border-box;
+  background: #ffffff;
+  border: 1px solid #e9eaf1;
+  border-radius: 13px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  box-shadow: 0 2px 8px rgba(35, 36, 65, 0.025);
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.create-discount-card:hover {
+  border-color: #dedbf8;
+  box-shadow: 0 4px 14px rgba(75, 67, 150, 0.04);
+}
+
+.create-discount-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.create-discount-section + .create-discount-section {
+  margin-top: 10px;
+  border-top: 1px solid #e9eaf1;
+  padding-top: 10px;
+}
+
+.create-discount-card h2 {
+  font-size: 14px;
+  font-weight: 700;
+  color: #292a40;
+  margin: 0;
+  line-height: 1.35;
+}
+
+/* ================================
+   FORM LABELS
+================================ */
+
+.create-discount-card label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #55566b;
+}
+
+/* ================================
+   INPUTS AND SELECTS
+================================ */
+
+.create-discount-card input,
+.create-discount-card select {
+  width: 100%;
+  height: 36px;
+  box-sizing: border-box;
+  border: 1px solid #e0e1e9;
+  border-radius: 8px;
+  padding: 0 11px;
+  font-size: 13px;
+  font-family: inherit;
+  font-weight: 400;
+  color: #333449;
+  background: #ffffff;
+  outline: none;
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.create-discount-card input::placeholder {
+  color: #a5a6b5;
+}
+
+.create-discount-card input:hover,
+.create-discount-card select:hover {
+  border-color: #bdb7f0;
+}
+
+.create-discount-card input:focus,
+.create-discount-card select:focus {
+  border-color: #7164d4;
+  box-shadow: 0 0 0 3px rgba(101, 88, 200, 0.10);
+}
+
+/* ================================
+   TWO COLUMN ROW
+================================ */
+
+.create-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+@media (min-width: 768px) {
+  .create-discount-section > label {
+    width: 100%;
+  }
+}
+
+@media (max-width: 767px) {
+  .create-discount-section > label {
+    width: 100%;
+  }
+
+  .create-form-row {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ================================
+   FOOTER BUTTONS
+================================ */
+
+.create-discount-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0 0;
+}
+
+.create-discount-footer button {
+  min-width: 96px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.create-cancel-btn {
+  color: #55566b;
+  background: #ffffff;
+  border: 1px solid #dedfe8;
+}
+
+.create-cancel-btn:hover {
+  background: #f0efff;
+  border-color: #c9c3f5;
+  color: #6558c8;
+}
+
+.create-save-btn {
+  color: #ffffff;
+  background: #6558c8;
+  border: 1px solid #6558c8;
+  box-shadow: 0 3px 8px rgba(101, 88, 200, 0.16);
+}
+
+.create-save-btn:hover {
+  background: #5548b5;
+  border-color: #5548b5;
+  box-shadow: 0 4px 12px rgba(101, 88, 200, 0.22);
+}
+
+.create-discount-footer button:active {
+  transform: scale(0.97);
+}
+
+/* ================================
+   RESPONSIVE TABLET
+================================ */
+
+@media (max-width: 900px) {
+  .create-discount-card {
+    padding: 13px 14px;
+  }
+}
+
+/* ================================
+   RESPONSIVE MOBILE
+================================ */
+
+@media (max-width: 600px) {
+  .create-discount-top {
+    margin-bottom: 12px;
+  }
+
+  .create-discount-heading {
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+
+  .create-discount-heading h1 {
+    font-size: 21px;
+  }
+
+  .create-discount-icon {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+  }
+
+  .create-discount-card {
+    padding: 12px 11px;
+    border-radius: 10px;
+  }
+
+  .create-discount-section {
+    gap: 8px;
+  }
+
+  .create-discount-section + .create-discount-section {
+    margin-top: 9px;
+    padding-top: 9px;
+  }
+
+  .create-form-row {
+    grid-template-columns: 1fr;
+    gap: 9px;
+  }
+
+  .create-discount-footer {
+    padding-top: 10px;
+  }
+}
+
+@media (max-width: 380px) {
+  .create-discount-heading h1 {
+    font-size: 19px;
+  }
+
+  .create-discount-card {
+    padding: 10px 9px;
+  }
+
+  .create-discount-footer button {
+    min-width: 86px;
+    padding: 0 10px;
+  }
+}
+
+.dashboard-shell.theme-dark .create-discount-page {
+  color: #e7e8eb;
+}
+
+.dashboard-shell.theme-dark .create-back-btn {
+  color: #c4c6cc;
+  border-color: #303138;
+  background: #141519;
+}
+
+.dashboard-shell.theme-dark .create-back-btn:hover {
+  color: #fff;
+  border-color: #484a54;
+  background: #1d1e23;
+}
+
+.dashboard-shell.theme-dark .create-discount-method {
+  color: #c9c6ff;
+  background: #211f32;
+}
+
+.dashboard-shell.theme-dark .create-discount-icon {
+  color: #a6a1ff;
+  background: #1d1b32;
+}
+
+.dashboard-shell.theme-dark .create-discount-heading h1,
+.dashboard-shell.theme-dark .create-discount-card h2 {
+  color: #f0f1f3;
+}
+
+.dashboard-shell.theme-dark .create-discount-heading p {
+  color: #9698a0;
+}
+
+.dashboard-shell.theme-dark .create-discount-card {
+  border-color: #25262b;
+  background: #0b0c0f;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.dashboard-shell.theme-dark .create-discount-card:hover {
+  border-color: #34353c;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.28);
+}
+
+.dashboard-shell.theme-dark .create-discount-section + .create-discount-section {
+  border-top-color: #25262b;
+}
+
+.dashboard-shell.theme-dark .create-discount-card label {
+  color: #c9cbd1;
+}
+
+.dashboard-shell.theme-dark .create-discount-card input,
+.dashboard-shell.theme-dark .create-discount-card select {
+  color: #e0e1e5;
+  border-color: #303138;
+  background: #141519;
+  color-scheme: dark;
+}
+
+.dashboard-shell.theme-dark .create-discount-card input::placeholder {
+  color: #858791;
+}
+
+.dashboard-shell.theme-dark .create-discount-card input:hover,
+.dashboard-shell.theme-dark .create-discount-card select:hover {
+  border-color: #484a54;
+}
+
+.dashboard-shell.theme-dark .create-discount-card input:focus,
+.dashboard-shell.theme-dark .create-discount-card select:focus {
+  border-color: #8f8aff;
+  box-shadow: 0 0 0 3px rgba(143, 138, 255, 0.14);
+}
+
+.dashboard-shell.theme-dark .create-cancel-btn {
+  color: #c4c6cc;
+  border-color: #303138;
+  background: #141519;
+}
+
+.dashboard-shell.theme-dark .create-cancel-btn:hover {
+  color: #e3e1ff;
+  border-color: #494477;
+  background: #1b192a;
+}
+
+.create-discount-form {
+  display: grid;
+  width: min(100%, 860px);
+  gap: 18px;
+  box-sizing: border-box;
+  margin: 0 auto;
+  border: 1px solid var(--admin-border, #e8eaf1);
+  border-radius: 15px;
+  padding: 24px;
+  color: var(--admin-text, #252938);
+  background: var(--admin-surface, #fff);
+  box-shadow: 0 8px 24px rgba(30, 34, 57, 0.06);
+}
+
+.discount-form-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  border-bottom: 1px solid var(--admin-border, #e8eaf1);
+  padding-bottom: 16px;
+}
+
+.create-discount-form .discount-type-icon {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border-radius: 13px;
+  color: #5b50c6;
+  background: #efeffd;
+}
+
+.create-discount-form .discount-type-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.create-discount-form .discount-type-info h3 {
+  margin: 0 0 4px;
+  color: var(--admin-text, #252938);
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.create-discount-form .discount-type-info p {
+  margin: 0;
+  color: var(--admin-text-secondary, #697084);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.discount-form-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid #dcd9fa;
+  border-radius: 10px;
+  padding: 12px 14px;
+  color: #5148bd;
+  background: #f5f4ff;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.discount-form-notice svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+}
+
+.discount-form-notice p {
+  min-width: 0;
+  margin: 0;
+}
+
+.discount-form-group {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: var(--admin-text, #252938);
+}
+
+.discount-form-group > label:not(.discount-checkbox) {
+  color: var(--admin-text-secondary, #55566b);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.discount-form-group input:not([type="checkbox"]),
+.discount-form-group select {
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  box-sizing: border-box;
+  border: 1px solid var(--admin-border-strong, #dfe3eb);
+  border-radius: 9px;
+  padding: 0 12px;
+  color: var(--admin-text, #252938);
+  background: var(--admin-surface-raised, #fff);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.discount-form-group input::placeholder {
+  color: var(--admin-text-muted, #9298a8);
+}
+
+.discount-form-group input:not([type="checkbox"]):hover,
+.discount-form-group select:hover {
+  border-color: #b7b0ef;
+}
+
+.discount-form-group input:not([type="checkbox"]):focus,
+.discount-form-group select:focus {
+  border-color: var(--admin-accent, #6258d8);
+  outline: 0;
+  box-shadow: 0 0 0 3px rgba(98, 88, 216, 0.13);
+}
+
+.discount-form-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 14px;
+}
+
+.discount-input-with-symbol {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.discount-input-with-symbol input {
+  padding-right: 42px !important;
+}
+
+.discount-input-with-symbol span {
+  position: absolute;
+  right: 13px;
+  color: var(--admin-text-secondary, #697084);
+  font-size: 13px;
+  pointer-events: none;
+}
+
+.discount-checkbox {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: flex-start;
+  gap: 10px;
+  box-sizing: border-box;
+  border: 1px solid var(--admin-border, #e8eaf1);
+  border-radius: 9px;
+  padding: 11px 12px;
+  color: var(--admin-text-secondary, #55566b);
+  background: var(--admin-surface-raised, #fff);
+  font-size: 13px;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.discount-checkbox:hover {
+  border-color: #c9c4f3;
+  background: #fafaff;
+}
+
+.discount-checkbox input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 1px 0 0;
+  accent-color: #6258d8;
+  cursor: pointer;
+}
+
+.create-discount-card .discount-checkbox {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  border: 1px solid var(--admin-border, #e8eaf1);
+  border-radius: 9px;
+  padding: 11px 12px;
+  color: var(--admin-text-secondary, #55566b);
+  background: var(--admin-surface-raised, #fff);
+  line-height: 1.45;
+  cursor: pointer;
+}
+
+.create-discount-card .discount-checkbox input {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 1px 0 0;
+  padding: 0;
+}
+
+.create-discount-card .discount-checkbox:hover {
+  border-color: #c9c4f3;
+  background: #fafaff;
+}
+
+.discount-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  border-top: 1px solid var(--admin-border, #e8eaf1);
+  padding-top: 16px;
+}
+
+.create-discount-form .discount-cancel-btn,
+.create-discount-form .discount-continue-btn {
+  min-width: 116px;
+  min-height: 40px;
+  border-radius: 9px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 150ms ease, background 150ms ease, border-color 150ms ease,
+    transform 150ms ease;
+}
+
+.create-discount-form .discount-cancel-btn {
+  border: 1px solid var(--admin-border-strong, #dfe3eb);
+  color: var(--admin-text-secondary, #55566b);
+  background: var(--admin-surface-raised, #fff);
+}
+
+.create-discount-form .discount-cancel-btn:hover:not(:disabled) {
+  border-color: #c9c4f3;
+  color: #5148bd;
+  background: #f5f4ff;
+}
+
+.create-discount-form .discount-continue-btn {
+  border: 1px solid #6258d8;
+  color: #fff;
+  background: #6258d8;
+  box-shadow: 0 4px 10px rgba(98, 88, 216, 0.18);
+}
+
+.create-discount-form .discount-continue-btn:hover:not(:disabled) {
+  border-color: #5148bd;
+  background: #5148bd;
+}
+
+.create-discount-form button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.create-discount-form button:disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.create-discount-form button:focus-visible,
+.create-discount-form input:focus-visible,
+.create-discount-form select:focus-visible {
+  outline: 3px solid rgba(98, 88, 216, 0.24);
+  outline-offset: 2px;
+}
+
+.dashboard-shell.theme-dark .create-discount-form {
+  border-color: #25262b;
+  color: #e7e8eb;
+  background: #0b0c0f;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+}
+
+.dashboard-shell.theme-dark .discount-form-header,
+.dashboard-shell.theme-dark .discount-form-footer {
+  border-color: #25262b;
+}
+
+.dashboard-shell.theme-dark .create-discount-form .discount-type-icon {
+  color: #a6a1ff;
+  background: #1d1b32;
+}
+
+.dashboard-shell.theme-dark .create-discount-form .discount-type-info h3,
+.dashboard-shell.theme-dark .discount-form-group {
+  color: #f0f1f3;
+}
+
+.dashboard-shell.theme-dark .create-discount-form .discount-type-info p,
+.dashboard-shell.theme-dark .discount-form-group > label:not(.discount-checkbox) {
+  color: #b6b8c2;
+}
+
+.dashboard-shell.theme-dark .discount-form-notice {
+  border-color: #39345d;
+  color: #d6d1ff;
+  background: #1b192a;
+}
+
+.dashboard-shell.theme-dark .discount-form-group input:not([type="checkbox"]),
+.dashboard-shell.theme-dark .discount-form-group select {
+  border-color: #303138;
+  color: #e0e1e5;
+  background: #141519;
+  color-scheme: dark;
+}
+
+.dashboard-shell.theme-dark .discount-checkbox {
+  border-color: #303138;
+  color: #c9cbd1;
+  background: #141519;
+}
+
+.dashboard-shell.theme-dark .discount-checkbox:hover {
+  border-color: #494477;
+  background: #1b192a;
+}
+
+.dashboard-shell.theme-dark .create-discount-card .discount-checkbox {
+  border-color: #303138;
+  color: #c9cbd1;
+  background: #141519;
+}
+
+.dashboard-shell.theme-dark .create-discount-card .discount-checkbox:hover {
+  border-color: #494477;
+  background: #1b192a;
+}
+
+.dashboard-shell.theme-dark .create-discount-form .discount-cancel-btn {
+  border-color: #303138;
+  color: #c4c6cc;
+  background: #141519;
+}
+
+.dashboard-shell.theme-dark .create-discount-form .discount-cancel-btn:hover:not(:disabled) {
+  border-color: #494477;
+  color: #e3e1ff;
+  background: #1b192a;
+}
+
+.dashboard-shell.theme-dark .create-discount-form .discount-continue-btn {
+  border-color: #5148bd;
+  background: #5148bd;
+}
+
+.dashboard-shell.theme-dark .create-discount-form .discount-continue-btn:hover:not(:disabled) {
+  border-color: #6258d8;
+  background: #6258d8;
+}
+
+@media (max-width: 640px) {
+  .create-discount-form {
+    gap: 15px;
+    border-radius: 12px;
+    padding: 17px;
+  }
+
+  .discount-form-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+}
+
+@media (max-width: 767px) {
+  .create-discount-form .discount-form-footer {
+    display: flex;
+    flex-wrap: nowrap;
+  }
+
+  .create-discount-form .discount-cancel-btn,
+  .create-discount-form .discount-continue-btn {
+    width: auto;
+  }
+}
+
+@media (max-width: 420px) {
+  .create-discount-form {
+    padding: 14px;
+  }
+
+  .discount-form-header {
+    align-items: flex-start;
+    gap: 11px;
+  }
+
+  .create-discount-form .discount-type-icon {
+    width: 40px;
+    height: 40px;
+    flex-basis: 40px;
+  }
+
+  .create-discount-form .discount-type-info h3 {
+    font-size: 15px;
+  }
+
+  .discount-form-footer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .create-discount-form .discount-cancel-btn,
+  .create-discount-form .discount-continue-btn {
+    width: 100%;
+    min-width: 0;
+    padding: 0 10px;
+  }
+}
+

@@ -9,7 +9,6 @@ import {
 } from "../../services/influencerCouponApi";
 
 import FeedbackMessage from "../common/FeedbackMessage";
-import "./InfluencerCouponManagement.css";
 
 
 export default function InfluencerCouponManagement() {

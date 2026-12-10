@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import "./TopMenu.css";
 
 function getInitials(name) {
   return name

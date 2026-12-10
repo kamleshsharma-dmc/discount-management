@@ -1,6 +1,5 @@
 
 import { useEffect, useState } from "react";
-import "./InfluencerList.css";
 
 import {
     fetchInfluencersApi,

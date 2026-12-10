@@ -1,7 +1,6 @@
 
 import { useState } from "react";
-import "./OrdersOverview.css";
-import { handleRouteClick } from "../navigation";
+import { Link } from "react-router-dom";
 import { fetchDiscountOrderProductsApi } from "../services/discountApi";
 
 function formatCurrency(value, currency) {
@@ -152,14 +151,13 @@ export default function OrdersOverview({
     <section className="orders-overview" aria-labelledby="orders-title">
       <header className="orders-page-heading">
         <div>
-          <a
+          <Link
             className="orders-back-link"
-            href="/dashboard"
-            onClick={handleRouteClick}
+            to="/dashboard"
           >
             <span aria-hidden="true">←</span>
             Back to Dashboard
-          </a>
+          </Link>
 
           <h1 id="orders-title">
             {discountCode ? `Orders for ${discountCode}` : "Orders"}
