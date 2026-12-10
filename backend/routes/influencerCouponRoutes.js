@@ -1,8 +1,10 @@
 
 import express from "express";
+import { requireAdminSession } from "../middleware/adminAuth.js";
 
 import {
   createInfluencerCoupon,
+  createInfluencerCampaignCoupons,
   getInfluencerCoupons,
   getAllInfluencerCoupons,
   getAllDiscountAssignments,
@@ -20,13 +22,16 @@ router.put(
   assignInfluencerDiscounts
 );
 
-// 3. Create influencer coupon
+// 3. Create one coupon per selected influencer
+router.post("/campaign", requireAdminSession, createInfluencerCampaignCoupons);
+
+// 4. Create one influencer coupon
 router.post("/", createInfluencerCoupon);
 
-// 4. Get all influencer coupons
+// 5. Get all influencer coupons
 router.get("/", getAllInfluencerCoupons);
 
-// 5. Dynamic route always last
+// 6. Dynamic route always last
 router.get("/:influencerId", getInfluencerCoupons);
 
 export default router;

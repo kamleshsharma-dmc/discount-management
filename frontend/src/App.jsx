@@ -23,25 +23,40 @@ import {
   loginAdminApi,
   logoutAdminApi,
 } from "./services/discountApi";
+import { createInfluencerCampaignCouponsApi } from "./services/influencerCouponApi";
 
+// Layout and Dashboard Components
 import DiscountManagement from "./components/DiscountManagement";
 import AdminLayout from "./components/layout/AdminLayout";
 import DashboardOverview from "./components/DashboardOverview";
 import OrdersOverview from "./components/OrdersOverview";
 
+// Discount Components
 import CreateDiscountSelector from "./components/discount/create";
-
-import InfluencerList from "./components/influencer/InfluencerList";
-import InfluencerCouponManagement from "./components/influencer/InfluencerCouponManagement";
-import InfluencerReport from "./components/InfluencerReport/InfluencerReport";
 import BasicDiscountForm from "./components/discount/forms/BasicDiscountForm";
 import BxgyDiscountForm from "./components/discount/forms/BxgyDiscountForm";
 import FreeShippingForm from "./components/discount/forms/FreeShippingForm";
 import AppDiscountForm from "./components/discount/forms/AppDiscountForm";
 
+// Influencer Components
+import InfluencerList from "./components/influencer/InfluencerList";
+import InfluencerCouponManagement from "./components/influencer/InfluencerCouponManagement";
+import InfluencerReport from "./components/InfluencerReport/InfluencerReport";
+
+// Campaign Component
+import CampaignManagement from "./components/campaign/CampaignCreate";
+
+// ========================================
+// ROOT REDIRECT
+// ========================================
+
 function RootRedirect() {
   const { hash, search } = useLocation();
-  const hashDestination = hash.startsWith("#/") ? hash.slice(1) : "";
+
+  const hashDestination = hash.startsWith("#/")
+    ? hash.slice(1)
+    : "";
+
   const destination =
     hashDestination && hashDestination !== "/"
       ? hashDestination
@@ -57,14 +72,17 @@ function RootRedirect() {
 function Dashboard({ username, onLogout, onSessionExpired }) {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+
+  // Page Matching
   const isDashboardPage = useMatch("/dashboard");
   const isOrdersPage = useMatch("/orders");
-
   const isCreateDiscountPage = useMatch("/discounts-create");
 
   const isInfluencerPage = useMatch("/influencer");
   const isInfluencerCouponsPage = useMatch("/influencer-coupons");
   const isInfluencerReportPage = useMatch("/influencer-report");
+  const isCampaignPage = useMatch("/campaign");
+
   const currentPage = isDashboardPage
     ? "dashboard"
     : isOrdersPage
@@ -77,11 +95,26 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
             ? "influencer-coupons"
             : isInfluencerReportPage
               ? "influencer-report"
-              : "discounts";
-  const selectedOrderDiscount = searchParams.get("discountCode") || "";
+              : isCampaignPage
+                ? "campaign"
+                : "discounts";
 
-  const [selectedDiscountType, setSelectedDiscountType] = useState("");
-  const [showDiscountSelector, setShowDiscountSelector] = useState(true);
+  const selectedOrderDiscount =
+    searchParams.get("discountCode") || "";
+
+  // ========================================
+  // DISCOUNT FORM STATES
+  // ========================================
+
+  const [selectedDiscountType, setSelectedDiscountType] =
+    useState("");
+
+  const [showDiscountSelector, setShowDiscountSelector] =
+    useState(true);
+
+  // ========================================
+  // DISCOUNT STATES
+  // ========================================
 
   const [discounts, setDiscounts] = useState([]);
   const [selectedIds, setSelectedIds] = useState([]);
@@ -95,14 +128,27 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
 
   const [error, setError] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
+
   const [isSuccessMessageExiting, setIsSuccessMessageExiting] =
     useState(false);
 
+  // ========================================
+  // THEME STATES
+  // ========================================
+
   const [isDarkTheme, setIsDarkTheme] = useState(false);
+
+  // ========================================
+  // ANALYTICS STATES
+  // ========================================
 
   const [analyticsData, setAnalyticsData] = useState(null);
   const [analyticsLoading, setAnalyticsLoading] = useState(true);
   const [analyticsError, setAnalyticsError] = useState("");
+
+  // ========================================
+  // ORDERS STATES
+  // ========================================
 
   const [orders, setOrders] = useState([]);
   const [ordersLoading, setOrdersLoading] = useState(true);
@@ -113,7 +159,12 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
     endCursor: null,
   });
 
-  const [ordersCursorHistory, setOrdersCursorHistory] = useState([null]);
+  const [ordersCursorHistory, setOrdersCursorHistory] =
+    useState([null]);
+
+  // ========================================
+  // REFS
+  // ========================================
 
   const successTimer = useRef(null);
   const successExitTimer = useRef(null);
@@ -150,7 +201,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
       if (err.status === 401) {
         onSessionExpired();
       } else {
-        setError(err.message);
+        setError(err.message || "Something went wrong.");
       }
     },
     [onSessionExpired]
@@ -193,7 +244,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
       return "";
     } catch (err) {
       handleRequestError(err);
-      return err.message;
+      return err.message || "Unable to refresh data.";
     } finally {
       setLoading(false);
     }
@@ -216,6 +267,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
       successExitTimer.current = window.setTimeout(() => {
         setSuccessMessage("");
         setIsSuccessMessageExiting(false);
+
         successTimer.current = null;
         successExitTimer.current = null;
       }, 350);
@@ -324,6 +376,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
     if (currentPage !== "orders") return undefined;
 
     let cancelled = false;
+
     const requestId = ++ordersRequestId.current;
 
     async function loadOrders() {
@@ -393,7 +446,10 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
       return;
     }
 
-    if (direction === "next" && !ordersPageInfo.hasNextPage) {
+    if (
+      direction === "next" &&
+      !ordersPageInfo.hasNextPage
+    ) {
       return;
     }
 
@@ -524,7 +580,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
         const message =
           successfulResults.length === 1
             ? successfulResults[0].message ||
-            "Discount deactivated successfully."
+              "Discount deactivated successfully."
             : `${successfulResults.length} discounts deactivated successfully.`;
 
         showSuccessMessage(message);
@@ -540,7 +596,8 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
         const resultError = failedResults
           .map(
             (result) =>
-              result.message || "Failed to deactivate a discount."
+              result.message ||
+              "Failed to deactivate a discount."
           )
           .join(" ");
 
@@ -586,7 +643,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
         const message =
           successfulResults.length === 1
             ? successfulResults[0].message ||
-            "Discount activated successfully."
+              "Discount activated successfully."
             : `${successfulResults.length} discounts activated successfully.`;
 
         showSuccessMessage(message);
@@ -602,7 +659,8 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
         const resultError = failedResults
           .map(
             (result) =>
-              result.message || "Failed to activate a discount."
+              result.message ||
+              "Failed to activate a discount."
           )
           .join(" ");
 
@@ -645,61 +703,75 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
             ? "Influencer Coupons"
             : currentPage === "influencer-report"
               ? "Influencer Report"
-              : currentPage === "discounts-create"
-                ? "Create Discount"
-                : "Discounts";
+              : currentPage === "campaign"
+                ? "Campaign Management"
+                : currentPage === "discounts-create"
+                  ? "Create Discount"
+                  : "Discounts";
+
+  // ========================================
+  // DISCOUNT FORM HANDLERS
+  // ========================================
+
+  const handleDiscountBack = () => {
+    setSelectedDiscountType("");
+    setShowDiscountSelector(true);
+  };
+
+  const handleDiscountSubmit = async (payload) => {
+    if (selectedDiscountType !== "DiscountCodeBasic") {
+      console.log("Selected Discount:", selectedDiscountType);
+      console.log("Discount Payload:", payload);
+      return null;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await createInfluencerCampaignCouponsApi(payload);
+      const refreshError = await loadAll();
+      return { ...result, refreshError };
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // ========================================
+  // RENDER SELECTED DISCOUNT FORM
+  // ========================================
+
+  const renderSelectedDiscountForm = () => {
+    const commonProps = {
+      discountType: selectedDiscountType,
+      onSubmit: handleDiscountSubmit,
+      onBack: handleDiscountBack,
+      loading: submitting,
+    };
+
+    switch (selectedDiscountType) {
+      case "DiscountCodeBasic":
+      case "DiscountAutomaticBasic":
+        return <BasicDiscountForm {...commonProps} />;
+
+      case "DiscountCodeBxgy":
+      case "DiscountAutomaticBxgy":
+        return <BxgyDiscountForm {...commonProps} />;
+
+      case "DiscountCodeFreeShipping":
+      case "DiscountAutomaticFreeShipping":
+        return <FreeShippingForm {...commonProps} />;
+
+      case "DiscountCodeApp":
+      case "DiscountAutomaticApp":
+        return <AppDiscountForm {...commonProps} />;
+
+      default:
+        return <p>Unsupported discount type.</p>;
+    }
+  };
 
   // ========================================
   // DASHBOARD UI
   // ========================================
-
-const handleDiscountBack = () => {
-    setSelectedDiscountType("");
-    setShowDiscountSelector(true);
-};
-
-const handleDiscountSubmit = async (payload) => {
-    try {
-        console.log("Selected Discount:", selectedDiscountType);
-        console.log("Discount Payload:", payload);
-
-        // Yahan existing create discount API call connect karna hai.
-
-    } catch (error) {
-        console.error("Create Discount Error:", error);
-        alert(error.message || "Unable to create discount.");
-    }
-};
-
-const renderSelectedDiscountForm = () => {
-    const commonProps = {
-        discountType: selectedDiscountType,
-        onSubmit: handleDiscountSubmit,
-        onBack: handleDiscountBack,
-        loading: submitting,
-    };
-
-    switch (selectedDiscountType) {
-        case "DiscountCodeBasic":
-        case "DiscountAutomaticBasic":
-            return <BasicDiscountForm {...commonProps} />;
-
-        case "DiscountCodeBxgy":
-        case "DiscountAutomaticBxgy":
-            return <BxgyDiscountForm {...commonProps} />;
-
-        case "DiscountCodeFreeShipping":
-        case "DiscountAutomaticFreeShipping":
-            return <FreeShippingForm {...commonProps} />;
-
-        case "DiscountCodeApp":
-        case "DiscountAutomaticApp":
-            return <AppDiscountForm {...commonProps} />;
-
-        default:
-            return <p>Unsupported discount type.</p>;
-    }
-};
 
   return (
     <AdminLayout
@@ -712,16 +784,22 @@ const renderSelectedDiscountForm = () => {
       onLogout={onLogout}
     >
       <Routes>
+        {/* DASHBOARD */}
         <Route
           path="/dashboard"
           element={
             <DashboardOverview
-              data={{ ...(analyticsData || {}), discounts }}
+              data={{
+                ...(analyticsData || {}),
+                discounts,
+              }}
               loading={analyticsLoading || loading}
               error={analyticsError || error}
             />
           }
         />
+
+        {/* ORDERS */}
         <Route
           path="/orders"
           element={
@@ -732,44 +810,70 @@ const renderSelectedDiscountForm = () => {
               discountCode={selectedOrderDiscount}
               hasNextPage={ordersPageInfo.hasNextPage}
               currentPage={ordersCursorHistory.length}
-              onPreviousPage={() => changeOrdersPage("previous")}
-              onNextPage={() => changeOrdersPage("next")}
+              onPreviousPage={() =>
+                changeOrdersPage("previous")
+              }
+              onNextPage={() =>
+                changeOrdersPage("next")
+              }
             />
           }
         />
 
-<Route
-    path="/discounts-create"
-    element={
-        <>
-            {showDiscountSelector && (
+        {/* CREATE DISCOUNT */}
+        <Route
+          path="/discounts-create"
+          element={
+            <>
+              {showDiscountSelector && (
                 <CreateDiscountSelector
-                    onClose={() => navigate("/discounts")}
-                    onContinue={(type) => {
-                        setSelectedDiscountType(type);
-                        setShowDiscountSelector(false);
-                    }}
+                  onClose={() => navigate("/discounts")}
+                  onContinue={(type) => {
+                    setSelectedDiscountType(type);
+                    setShowDiscountSelector(false);
+                  }}
                 />
-            )}
+              )}
 
-            {!showDiscountSelector && selectedDiscountType && (
-                <div className="create-discount-page">
+              {!showDiscountSelector &&
+                selectedDiscountType && (
+                  <div className="create-discount-page">
                     {renderSelectedDiscountForm()}
-                </div>
-            )}
-        </>
-    }
-/>
+                  </div>
+                )}
+            </>
+          }
+        />
 
-        <Route path="/influencer" element={<InfluencerList />} />
+        {/* INFLUENCER MANAGEMENT */}
+        <Route
+          path="/influencer"
+          element={<InfluencerList />}
+        />
+
+        {/* INFLUENCER COUPONS */}
         <Route
           path="/influencer-coupons"
           element={<InfluencerCouponManagement />}
         />
+
+        {/* INFLUENCER REPORT */}
         <Route
           path="/influencer-report"
           element={<InfluencerReport />}
         />
+
+        {/* CAMPAIGN MANAGEMENT */}
+        <Route
+          path="/campaign"
+          element={
+            <CampaignManagement
+              onCancel={() => navigate("/dashboard")}
+            />
+          }
+        />
+
+        {/* DISCOUNT MANAGEMENT */}
         <Route
           path="/discounts"
           element={
@@ -783,7 +887,9 @@ const renderSelectedDiscountForm = () => {
               submitting={submitting}
               error={error}
               successMessage={successMessage}
-              isSuccessMessageExiting={isSuccessMessageExiting}
+              isSuccessMessageExiting={
+                isSuccessMessageExiting
+              }
               selectedExpiredIds={selectedExpiredIds}
               unselectedActiveIds={unselectedActiveIds}
               modalOpen={modalOpen}
@@ -792,16 +898,27 @@ const renderSelectedDiscountForm = () => {
               onFilterChange={setDiscountFilter}
               onSelectActive={handleSelectActive}
               onActivateSelected={handleActivateSelected}
-              onRequestDeactivate={() => setModalOpen(true)}
-              onCancelDeactivate={() => setModalOpen(false)}
+              onRequestDeactivate={() =>
+                setModalOpen(true)
+              }
+              onCancelDeactivate={() =>
+                setModalOpen(false)
+              }
               onToggleOne={handleToggleOne}
               onToggleAll={handleToggleAll}
               onClearLogs={handleClearLogs}
-              onConfirmDeactivate={handleConfirmDeactivate}
+              onConfirmDeactivate={
+                handleConfirmDeactivate
+              }
             />
           }
         />
-        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+
+        {/* FALLBACK */}
+        <Route
+          path="*"
+          element={<Navigate to="/dashboard" replace />}
+        />
       </Routes>
     </AdminLayout>
   );
@@ -822,7 +939,10 @@ function LoginScreen({ error, isSubmitting, onLogin }) {
 
   return (
     <main className="auth-page">
-      <form className="auth-card" onSubmit={handleSubmit}>
+      <form
+        className="auth-card"
+        onSubmit={handleSubmit}
+      >
         <div className="auth-mark" aria-hidden="true">
           DM
         </div>
@@ -889,9 +1009,14 @@ function LoginScreen({ error, isSubmitting, onLogin }) {
 
 function AppContent() {
   const location = useLocation();
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const [isAuthenticated, setIsAuthenticated] =
+    useState(false);
+
   const [username, setUsername] = useState("");
-  const [isCheckingSession, setIsCheckingSession] = useState(true);
+  const [isCheckingSession, setIsCheckingSession] =
+    useState(true);
+
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authError, setAuthError] = useState("");
 
@@ -944,7 +1069,10 @@ function AppContent() {
     setAuthError("");
 
     try {
-      const session = await loginAdminApi(username, password);
+      const session = await loginAdminApi(
+        username,
+        password
+      );
 
       setUsername(session.username || username);
       setIsAuthenticated(true);
@@ -969,6 +1097,7 @@ function AppContent() {
       setUsername("");
     } catch (err) {
       setAuthError(err.message);
+
       setIsAuthenticated(false);
       setUsername("");
     }
@@ -1002,6 +1131,10 @@ function AppContent() {
     );
   }
 
+  // ========================================
+  // ROOT PAGE
+  // ========================================
+
   if (location.pathname === "/") {
     return <RootRedirect />;
   }
@@ -1032,6 +1165,10 @@ function AppContent() {
     />
   );
 }
+
+// ========================================
+// APP ENTRY POINT
+// ========================================
 
 export default function App() {
   return (

@@ -378,6 +378,7 @@ export default function InfluencerCouponManagement() {
                   <th>Sr. No.</th>
                   <th>Influencer</th>
                   <th>Email</th>
+                  <th>Campaign</th>
                   <th>Coupon Code</th>
                   <th>Discount</th>
                   <th>Type</th>
@@ -388,13 +389,13 @@ export default function InfluencerCouponManagement() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan="8" className="coupon-empty">
+                    <td colSpan="9" className="coupon-empty">
                       Loading coupons...
                     </td>
                   </tr>
                 ) : totalCoupons === 0 ? (
                   <tr>
-                    <td colSpan="8" className="coupon-empty">
+                    <td colSpan="9" className="coupon-empty">
                       No coupons found
                     </td>
                   </tr>
@@ -404,6 +405,7 @@ export default function InfluencerCouponManagement() {
                       <td>{startIndex + index + 1}</td>
                       <td>{coupon.influencerId?.name || "-"}</td>
                       <td>{coupon.influencerId?.email || "-"}</td>
+                      <td>{coupon.campaignName || "-"}</td>
                       <td>
                         <strong className="coupon-code">
                           {coupon.couponCode}

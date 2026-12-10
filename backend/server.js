@@ -11,6 +11,7 @@ import influencerRoutes from "./routes/influencerRoutes.js";
 import influencerCouponRoutes from "./routes/influencerCouponRoutes.js";
 import shopifyWebhookRoutes from "./routes/shopifyWebhookRoutes.js";
 import influencerReportRoutes from "./routes/influencerReportRoutes.js";
+import collectionRoutes from "./routes/collectionRoutes.js";
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -66,6 +67,7 @@ app.use(
     influencerReportRoutes
 );
 
+app.use("/api/collections", collectionRoutes);
 // app.listen(PORT, () => {
 //   console.log(`Server running at http://localhost:${PORT}`);
 // });

@@ -82,6 +82,13 @@ export async function createInfluencerCouponApi(payload) {
     });
 }
 
+export async function createInfluencerCampaignCouponsApi(payload) {
+    return request("influencer-coupons/campaign", {
+        method: "POST",
+        body: JSON.stringify(payload),
+    });
+}
+
 
 // GET ALL INFLUENCERS
 export async function fetchInfluencersApi() {

@@ -8,58 +8,88 @@ import {
     Check,
 } from "lucide-react";
 
-// Icon automatically selected from Shopify GraphQL type name
-function getDiscountIcon(typeName = "") {
-    if (typeName.includes("Bxgy")) return Gift;
-    if (typeName.includes("FreeShipping")) return Truck;
-    if (typeName.includes("App")) return ShoppingCart;
+// Shopify discount categories
+const DISCOUNT_CATEGORIES = [
+    {
+        key: "products",
+        title: "Amount off products",
+        description: "Discount specific products or collections of products",
+        icon: Tag,
+        graphqlType: "Basic",
+    },
+    {
+        key: "bxgy",
+        title: "Buy X get Y",
+        description: "Discount specific products or collections of products",
+        icon: Gift,
+        graphqlType: "Bxgy",
+    },
+    {
+        key: "order",
+        title: "Amount off order",
+        description: "Discount the total order amount",
+        icon: ShoppingCart,
+        graphqlType: "Basic",
+    },
+    {
+        key: "freeShipping",
+        title: "Free shipping",
+        description: "Offer free shipping on an order",
+        icon: Truck,
+        graphqlType: "FreeShipping",
+    },
+];
 
-    return Tag;
-}
+// Find matching Shopify GraphQL type
+function getDiscountType(discountTypes, graphqlType) {
+    const matchingTypes = discountTypes.filter((type) =>
+        type.shopifyType?.includes(graphqlType)
+    );
 
-// Display name generated from Shopify GraphQL type name
-function getDisplayName(typeName = "") {
-    return typeName
-        .replace(/^Discount/, "")
-        .replace(/([a-z])([A-Z])/g, "$1 $2");
-}
-
-// Keep Shopify description readable
-function getShortDescription(description = "") {
-    const cleanDescription = description
-        .replace(/```/g, "")
-        .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
-        .replace(/[`>*#]/g, "")
-        .replace(/\s+/g, " ")
-        .trim();
-
-    if (cleanDescription.length > 150) {
-        return `${cleanDescription.slice(0, 150)}...`;
-    }
-
-    return cleanDescription || "Shopify discount type";
+    return (
+        matchingTypes.find((type) =>
+            type.shopifyType?.includes("Code")
+        ) ||
+        matchingTypes.find((type) =>
+            type.shopifyType?.includes("Automatic")
+        ) ||
+        null
+    );
 }
 
 export default function DiscountTypeSelector({
     discountTypes = [],
     selectedType,
+    selectedCategory,
     onSelect,
 }) {
     return (
         <>
-            {discountTypes.map((type) => {
-                const Icon = getDiscountIcon(type.shopifyType);
+            {DISCOUNT_CATEGORIES.map((category) => {
+                const Icon = category.icon;
+
+                const type = getDiscountType(
+                    discountTypes,
+                    category.graphqlType
+                );
+
+                if (!type) return null;
 
                 const isSelected =
-                    selectedType === type.shopifyType;
+                    selectedCategory === category.key;
 
                 return (
                     <div
-                        key={type.id}
+                        key={category.key}
                         className={`discount-type-card ${
                             isSelected ? "selected" : ""
                         }`}
-                        onClick={() => onSelect?.(type.shopifyType)}
+                        onClick={() =>
+                            onSelect?.(
+                                type.shopifyType,
+                                category.key
+                            )
+                        }
                         role="button"
                         tabIndex={0}
                         onKeyDown={(event) => {
@@ -68,7 +98,11 @@ export default function DiscountTypeSelector({
                                 event.key === " "
                             ) {
                                 event.preventDefault();
-                                onSelect?.(type.shopifyType);
+
+                                onSelect?.(
+                                    type.shopifyType,
+                                    category.key
+                                );
                             }
                         }}
                     >
@@ -77,13 +111,9 @@ export default function DiscountTypeSelector({
                         </div>
 
                         <div className="discount-type-info">
-                            <h3>
-                                {getDisplayName(type.shopifyType)}
-                            </h3>
+                            <h3>{category.title}</h3>
 
-                            <p>
-                                {getShortDescription(type.description)}
-                            </p>
+                            <p>{category.description}</p>
                         </div>
 
                         <div className="discount-type-check">

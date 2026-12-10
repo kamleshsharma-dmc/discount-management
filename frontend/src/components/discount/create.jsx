@@ -18,7 +18,10 @@ export default function CreateDiscount({
     onContinue,
 }) {
     const [discountTypes, setDiscountTypes] = useState([]);
+
     const [selectedType, setSelectedType] = useState("");
+    const [selectedCategory, setSelectedCategory] = useState("");
+
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
@@ -36,15 +39,16 @@ export default function CreateDiscount({
 
             setDiscountTypes(types);
 
-            setSelectedType(
-                types.length > 0 ? types[0].shopifyType : ""
-            );
+            // Default selection clear rakho
+            setSelectedType("");
+            setSelectedCategory("");
 
         } catch (err) {
             console.error("Fetch Discount Types Error:", err);
 
             setDiscountTypes([]);
             setSelectedType("");
+            setSelectedCategory("");
 
             setError(err.message || "Something went wrong");
 
@@ -57,11 +61,17 @@ export default function CreateDiscount({
         fetchDiscountTypes();
     }, []);
 
+    // Handle discount category selection
+    const handleDiscountTypeSelect = (shopifyType, category) => {
+        setSelectedType(shopifyType);
+        setSelectedCategory(category);
+    };
+
     // Continue to full page
     const handleContinue = () => {
-        if (!selectedType) return;
+        if (!selectedType || !selectedCategory) return;
 
-        onContinue?.(selectedType);
+        onContinue?.(selectedType, selectedCategory);
     };
 
     return (
@@ -129,7 +139,8 @@ export default function CreateDiscount({
                             <DiscountTypeSelector
                                 discountTypes={discountTypes}
                                 selectedType={selectedType}
-                                onSelect={setSelectedType}
+                                selectedCategory={selectedCategory}
+                                onSelect={handleDiscountTypeSelect}
                             />
                         )}
 
@@ -153,7 +164,8 @@ export default function CreateDiscount({
                         disabled={
                             loading ||
                             !!error ||
-                            !selectedType
+                            !selectedType ||
+                            !selectedCategory
                         }
                     >
                         Continue

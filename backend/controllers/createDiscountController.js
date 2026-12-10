@@ -2,6 +2,7 @@ import {
   createDiscountOnShopify,
   getAvailableDiscountTypes,
 } from "../models/createDiscountModel.js";
+import { fetchDiscountFormOptions } from "../services/discountFormOptionsService.js";
 
 const allowedTypes = [
   "amount_off_products",
@@ -26,6 +27,44 @@ export async function getDiscountTypes(req, res) {
     return res.status(500).json({
       success: false,
       message: error.message || "Failed to fetch discount types",
+    });
+  }
+}
+
+export async function getDiscountFormOptions(req, res) {
+  const { resource, search = "", after = null } = req.query;
+
+  if (!["products", "customerSegments"].includes(resource)) {
+    return res.status(400).json({
+      success: false,
+      message: "Unsupported discount form option.",
+    });
+  }
+
+  if (typeof search !== "string" || search.length > 100) {
+    return res.status(400).json({
+      success: false,
+      message: "Search must be 100 characters or fewer.",
+    });
+  }
+
+  try {
+    const result = await fetchDiscountFormOptions(
+      resource,
+      search,
+      typeof after === "string" ? after : null
+    );
+
+    return res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    console.error("Get Discount Form Options Error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to fetch Shopify options.",
     });
   }
 }

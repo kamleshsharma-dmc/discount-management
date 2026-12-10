@@ -16,6 +16,12 @@ const influencerCouponSchema = new mongoose.Schema(
       uppercase: true,
     },
 
+    campaignName: {
+      type: String,
+      trim: true,
+      default: "",
+    },
+
     discountType: {
       type: String,
       required: true,

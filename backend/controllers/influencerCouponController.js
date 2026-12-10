@@ -30,11 +30,94 @@ function generateCouponCode(influencerName) {
   return `${prefix}${randomCode}`;
 }
 
+function firstLetters(value, length) {
+  return String(value || "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z]/g, "")
+    .toUpperCase()
+    .slice(0, length);
+}
+
+function normalizeCodePrefix(value) {
+  return String(value || "")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
+}
+
+function generateCampaignCouponCode(codePrefix, influencerName, discountValue) {
+  const prefix = normalizeCodePrefix(codePrefix) || "INFL";
+  const influencerPart = firstLetters(influencerName, 3) || "INF";
+  const discountPart = String(Number(discountValue))
+    .replace(".", "P")
+    .replace(/[^a-zA-Z0-9]/g, "")
+    .toUpperCase();
+
+  return `${prefix}${influencerPart}${discountPart}`;
+}
+
+async function createCouponForInfluencer({
+  influencer,
+  campaignName = "",
+  codePrefix = "",
+  discountType,
+  discountValue,
+  discountInput,
+}) {
+  let couponCode;
+  const influencerName = influencer.name || influencer.fullName || "";
+  if (campaignName) {
+    couponCode = generateCampaignCouponCode(
+      codePrefix,
+      influencerName,
+      discountValue
+    );
+    if (await InfluencerCoupon.exists({ couponCode })) {
+      throw new Error(
+        `Coupon code ${couponCode} already exists. Change the prefix or discount value.`
+      );
+    }
+  } else {
+    let attempts = 0;
+    do {
+      couponCode = generateCouponCode(influencer.name);
+      attempts += 1;
+      if (attempts > 5) {
+        throw new Error("Unable to generate a unique coupon code.");
+      }
+    } while (await InfluencerCoupon.exists({ couponCode }));
+  }
+
+  const shopifyInput = {
+    ...discountInput,
+    title: campaignName
+      ? `${campaignName} - ${influencerName}`
+      : `${influencerName} - ${couponCode}`,
+    code: couponCode,
+  };
+
+  const shopifyDiscount = await createDiscountService(
+    discountType,
+    shopifyInput
+  );
+
+  return InfluencerCoupon.create({
+    influencerId: influencer._id,
+    couponCode,
+    campaignName,
+    discountType,
+    discountValue,
+    shopifyDiscountId: shopifyDiscount.id,
+    status: "Active",
+  });
+}
+
 // Create and assign coupon to influencer
 export async function createInfluencerCoupon(req, res) {
   try {
     const {
       influencerId,
+      codePrefix,
       discountType,
       discountValue,
       discountInput,
@@ -109,42 +192,13 @@ export async function createInfluencerCoupon(req, res) {
       });
     }
 
-    // Generate unique coupon code
-    let couponCode;
-    let attempts = 0;
-
-    do {
-      couponCode = generateCouponCode(influencer.name);
-      attempts++;
-
-      if (attempts > 5) {
-        throw new Error("Unable to generate a unique coupon code.");
-      }
-    } while (
-      await InfluencerCoupon.exists({ couponCode })
-    );
-
-    // Prepare Shopify discount input
-    const shopifyInput = {
-      ...discountInput,
-      title: `${influencer.name} - ${couponCode}`,
-      code: couponCode,
-    };
-
-    // Create discount on Shopify first
-    const shopifyDiscount = await createDiscountService(
-      discountType,
-      shopifyInput
-    );
-
-    // Save coupon in MongoDB after Shopify succeeds
-    const coupon = await InfluencerCoupon.create({
-      influencerId: influencer._id,
-      couponCode,
+    const coupon = await createCouponForInfluencer({
+      influencer,
+      campaignName: String(req.body.campaignName || "").trim(),
+      codePrefix,
       discountType,
       discountValue,
-      shopifyDiscountId: shopifyDiscount.id,
-      status: "Active",
+      discountInput,
     });
 
     return res.status(201).json({
@@ -159,6 +213,368 @@ export async function createInfluencerCoupon(req, res) {
     return res.status(500).json({
       success: false,
       message: error.message || "Failed to create influencer coupon.",
+    });
+  }
+}
+
+export async function createInfluencerCampaignCoupons(req, res) {
+  try {
+    const {
+      influencerIds,
+      campaignName,
+      codePrefix,
+      discountValue,
+      discountMethod = "percentage",
+      startsAt,
+      endsAt,
+      appliesTo = "all",
+      collectionIds = [],
+      productIds = [],
+      purchaseType = "one_time",
+      eligibility = "all",
+      customerSegmentIds = [],
+      customerIds = [],
+      minimumRequirement = "none",
+      minimumRequirementValue,
+      usageLimit,
+      limitTotalUses = false,
+      appliesOncePerCustomer = false,
+      fixedAmountPerItem = false,
+      combinesWith = {},
+      tags = [],
+    } = req.body;
+
+    const normalizedCampaignName = String(campaignName || "").trim();
+    const normalizedCodePrefix = normalizeCodePrefix(codePrefix);
+    const value = Number(discountValue);
+    const uniqueInfluencerIds = Array.isArray(influencerIds)
+      ? [...new Set(influencerIds.map((id) => String(id).trim()))]
+      : [];
+
+    if (!normalizedCampaignName || normalizedCampaignName.length > 100) {
+      return res.status(400).json({
+        success: false,
+        message: "Campaign name is required and must be 100 characters or fewer.",
+      });
+    }
+
+    if (!normalizedCodePrefix || normalizedCodePrefix.length > 20) {
+      return res.status(400).json({
+        success: false,
+        message: "Coupon code prefix is required and must be 20 characters or fewer.",
+      });
+    }
+
+    if (uniqueInfluencerIds.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Select at least one active influencer.",
+      });
+    }
+
+    if (uniqueInfluencerIds.some((id) => !mongoose.Types.ObjectId.isValid(id))) {
+      return res.status(400).json({
+        success: false,
+        message: "One or more influencer IDs are invalid.",
+      });
+    }
+
+    if (
+      !Number.isFinite(value) ||
+      value <= 0 ||
+      (discountMethod === "percentage" && value > 100) ||
+      !["percentage", "fixed"].includes(discountMethod)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid discount value and type.",
+      });
+    }
+
+    const startDate = new Date(startsAt);
+    const endDate = endsAt ? new Date(endsAt) : null;
+    if (
+      !startsAt ||
+      Number.isNaN(startDate.getTime()) ||
+      (endsAt && (
+        !endDate ||
+        Number.isNaN(endDate.getTime()) ||
+        endDate <= startDate
+      ))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter valid discount start and end dates.",
+      });
+    }
+
+    const influencers = await Influencer.find({
+      _id: { $in: uniqueInfluencerIds },
+    });
+
+    if (influencers.length !== uniqueInfluencerIds.length) {
+      return res.status(404).json({
+        success: false,
+        message: "One or more selected influencers could not be found.",
+      });
+    }
+
+    const inactiveInfluencers = influencers.filter(
+      (influencer) => influencer.status !== "Active"
+    );
+
+    if (inactiveInfluencers.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Only active influencers can receive campaign coupons.",
+        inactiveInfluencers: inactiveInfluencers.map((item) => item.name),
+      });
+    }
+
+    const generatedCodes = influencers.map((influencer) =>
+      generateCampaignCouponCode(
+        normalizedCodePrefix,
+        influencer.name || influencer.fullName || "",
+        value
+      )
+    );
+    if (new Set(generatedCodes).size !== generatedCodes.length) {
+      return res.status(409).json({
+        success: false,
+        message: "Selected influencers produce duplicate coupon codes. Their first three name letters must be different.",
+      });
+    }
+
+    const existingCodes = await InfluencerCoupon.find({
+      couponCode: { $in: generatedCodes },
+    })
+      .select("couponCode")
+      .lean();
+    if (existingCodes.length > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `Coupon code ${existingCodes[0].couponCode} already exists. Change the prefix or discount value.`,
+      });
+    }
+
+    const normalizeIds = (ids) =>
+      Array.isArray(ids) &&
+      ids.every((id) => typeof id === "string" && id.trim())
+        ? [...new Set(ids.map((id) => id.trim()))]
+        : null;
+    const selectedCollectionIds = normalizeIds(collectionIds);
+    const selectedProductIds = normalizeIds(productIds);
+    const selectedSegmentIds = normalizeIds(customerSegmentIds);
+    const selectedCustomerIds = normalizeIds(customerIds);
+    const selectedCustomerGids = selectedCustomerIds?.map((id) => {
+      if (/^gid:\/\/shopify\/Customer\/\d+$/.test(id)) return id;
+      if (/^\d+$/.test(id)) return `gid://shopify/Customer/${id}`;
+      return null;
+    });
+
+    if (
+      !["all", "collections", "products"].includes(appliesTo) ||
+      selectedCollectionIds === null ||
+      selectedProductIds === null ||
+      (appliesTo === "collections" && selectedCollectionIds.length === 0) ||
+      (appliesTo === "products" && selectedProductIds.length === 0)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose valid products or collections for this discount.",
+      });
+    }
+
+    if (
+      !["one_time", "subscription", "both"].includes(purchaseType) ||
+      !["all", "segments", "customers"].includes(eligibility) ||
+      selectedSegmentIds === null ||
+      selectedCustomerIds === null ||
+      (eligibility === "segments" && selectedSegmentIds.length === 0) ||
+      (eligibility === "customers" &&
+        (selectedCustomerIds.length === 0 ||
+          selectedCustomerGids.some((id) => !id)))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose valid purchase and customer eligibility options.",
+      });
+    }
+
+    if (
+      !["none", "amount", "quantity"].includes(minimumRequirement) ||
+      (minimumRequirement === "amount" &&
+        (!Number.isFinite(Number(minimumRequirementValue)) ||
+          Number(minimumRequirementValue) <= 0)) ||
+      (minimumRequirement === "quantity" &&
+        (!Number.isSafeInteger(Number(minimumRequirementValue)) ||
+          Number(minimumRequirementValue) < 1))
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Enter a valid minimum purchase requirement.",
+      });
+    }
+
+    const normalizedUsageLimit =
+      !limitTotalUses ||
+      usageLimit === null ||
+      usageLimit === undefined ||
+      usageLimit === ""
+        ? null
+        : Number(usageLimit);
+
+    if (
+      normalizedUsageLimit !== null &&
+      (!Number.isInteger(normalizedUsageLimit) ||
+        normalizedUsageLimit < 1 ||
+        normalizedUsageLimit > 2147483647)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Usage limit must be a positive whole number.",
+      });
+    }
+
+    if (
+      typeof limitTotalUses !== "boolean" ||
+      typeof appliesOncePerCustomer !== "boolean" ||
+      typeof fixedAmountPerItem !== "boolean" ||
+      typeof combinesWith?.productDiscounts !== "boolean" ||
+      typeof combinesWith?.orderDiscounts !== "boolean" ||
+      typeof combinesWith?.shippingDiscounts !== "boolean" ||
+      !Array.isArray(tags) ||
+      tags.length > 250 ||
+      tags.some(
+        (tag) =>
+          typeof tag !== "string" ||
+          !tag.trim() ||
+          tag.trim().length > 255
+      )
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Review usage options, discount combinations and tags.",
+      });
+    }
+
+    const customerGetsItems =
+      appliesTo === "collections"
+        ? { collections: { add: selectedCollectionIds } }
+        : appliesTo === "products"
+          ? { products: { productsToAdd: selectedProductIds } }
+          : { all: true };
+
+    const discountContext =
+      eligibility === "segments"
+        ? { customerSegments: { add: selectedSegmentIds } }
+        : eligibility === "customers"
+          ? { customers: { add: selectedCustomerGids } }
+          : { all: "ALL" };
+
+    const minimumRequirementInput =
+      minimumRequirement === "amount"
+        ? {
+            subtotal: {
+              greaterThanOrEqualToSubtotal: String(minimumRequirementValue),
+            },
+          }
+        : minimumRequirement === "quantity"
+          ? {
+              quantity: {
+                greaterThanOrEqualToQuantity: Number(minimumRequirementValue),
+              },
+            }
+          : null;
+
+    const discountInput = {
+      startsAt: startDate.toISOString(),
+      endsAt: endDate ? endDate.toISOString() : null,
+      ...(normalizedUsageLimit !== null && {
+        usageLimit: normalizedUsageLimit,
+      }),
+      appliesOncePerCustomer,
+      context: discountContext,
+      ...(minimumRequirementInput && {
+        minimumRequirement: minimumRequirementInput,
+      }),
+      tags: [...new Set(tags.map((tag) => tag.trim()))],
+      customerGets: {
+        value:
+          discountMethod === "percentage"
+            ? { percentage: value / 100 }
+            : {
+                discountAmount: {
+                  amount: String(value),
+                  appliesOnEachItem: fixedAmountPerItem,
+                },
+              },
+        items: customerGetsItems,
+        appliesOnOneTimePurchase: purchaseType !== "subscription",
+        appliesOnSubscription: purchaseType !== "one_time",
+      },
+      combinesWith: {
+        productDiscounts: combinesWith.productDiscounts,
+        orderDiscounts: combinesWith.orderDiscounts,
+        shippingDiscounts: combinesWith.shippingDiscounts,
+      },
+    };
+
+    const results = [];
+
+    for (const influencer of influencers) {
+      try {
+        const coupon = await createCouponForInfluencer({
+          influencer,
+          campaignName: normalizedCampaignName,
+          codePrefix: normalizedCodePrefix,
+          discountType: "amount_off_products",
+          discountValue: value,
+          discountInput,
+        });
+
+        results.push({
+          influencerId: String(influencer._id),
+          influencerName: influencer.name,
+          success: true,
+          coupon,
+        });
+      } catch (error) {
+        console.error(
+          `Create campaign coupon error for influencer ${influencer._id}:`,
+          error
+        );
+        results.push({
+          influencerId: String(influencer._id),
+          influencerName: influencer.name,
+          success: false,
+          message: error.message || "Failed to create coupon.",
+        });
+      }
+    }
+
+    const createdCoupons = results
+      .filter((result) => result.success)
+      .map((result) => ({
+        ...result.coupon.toObject(),
+        influencerName: result.influencerName,
+      }));
+    const failures = results.filter((result) => !result.success);
+
+    return res.status(200).json({
+      success: failures.length === 0,
+      message: failures.length
+        ? `${createdCoupons.length} coupon(s) created; ${failures.length} failed.`
+        : `${createdCoupons.length} unique coupon(s) created successfully.`,
+      totalSelected: influencers.length,
+      createdCoupons,
+      failures,
+    });
+  } catch (error) {
+    console.error("Create influencer campaign coupons error:", error);
+    return res.status(500).json({
+      success: false,
+      message: error.message || "Failed to create campaign coupons.",
     });
   }
 }

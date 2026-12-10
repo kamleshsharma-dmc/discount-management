@@ -1,9 +1,1033 @@
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Tag, Zap, Info } from "lucide-react";
+import { fetchInfluencersApi } from "../../../services/influencerApi";
+import { fetchCollectionsApi } from "../../../services/collectionApi";
+import { fetchDiscountFormOptionsApi } from "../../../services/discountApi";
 import "./forms.css";
 
-export default function AppDiscountForm({
+function localDateTimeValue(date) {
+    const localDate = new Date(date);
+    localDate.setMinutes(localDate.getMinutes() - localDate.getTimezoneOffset());
+    return localDate.toISOString().slice(0, 16);
+}
+
+function getInfluencerCodePreview(prefix, influencerName, discountValue) {
+    const normalizedPrefix = String(prefix || "")
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .toUpperCase();
+    const influencerPart = String(influencerName || "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-zA-Z]/g, "")
+        .toUpperCase()
+        .slice(0, 3) || "INF";
+    const numericDiscount = Number(discountValue);
+
+    if (!normalizedPrefix || !Number.isFinite(numericDiscount) || numericDiscount <= 0) {
+        return "";
+    }
+
+    const discountPart = String(numericDiscount)
+        .replace(".", "P")
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .toUpperCase();
+
+    return `${normalizedPrefix}${influencerPart}${discountPart}`;
+}
+
+function useShopifyOptions(resource, enabled, search = "") {
+    const [items, setItems] = useState([]);
+    const [pageInfo, setPageInfo] = useState({
+        hasNextPage: false,
+        endCursor: null,
+    });
+    const [loading, setLoading] = useState(false);
+    const [error, setError] = useState("");
+
+    useEffect(() => {
+        if (!enabled) return undefined;
+
+        let cancelled = false;
+        const timer = window.setTimeout(async () => {
+            setLoading(true);
+            setError("");
+
+            try {
+                let result;
+                if (resource === "collections") {
+                    const collections = await fetchCollectionsApi();
+                    result = {
+                        options: collections.map((collection) => ({
+                            id: collection.id,
+                            title: collection.title,
+                            subtitle: `${collection.productsCount || 0} products`,
+                            image: collection.image || null,
+                        })),
+                        pageInfo: { hasNextPage: false, endCursor: null },
+                    };
+                } else {
+                    result = await fetchDiscountFormOptionsApi(resource, { search });
+                }
+
+                if (!cancelled) {
+                    setItems(result.options || []);
+                    setPageInfo(
+                        result.pageInfo || {
+                            hasNextPage: false,
+                            endCursor: null,
+                        }
+                    );
+                }
+            } catch (loadError) {
+                if (!cancelled) {
+                    setError(loadError.message || "Unable to load Shopify options.");
+                }
+            } finally {
+                if (!cancelled) setLoading(false);
+            }
+        }, resource === "products" ? 300 : 0);
+
+        return () => {
+            cancelled = true;
+            window.clearTimeout(timer);
+        };
+    }, [resource, enabled, search]);
+
+    async function loadMore() {
+        if (!pageInfo.hasNextPage || !pageInfo.endCursor || loading) return;
+
+        setLoading(true);
+        setError("");
+        try {
+            const result = await fetchDiscountFormOptionsApi(resource, {
+                search,
+                after: pageInfo.endCursor,
+            });
+            setItems((current) => [...current, ...(result.options || [])]);
+            setPageInfo(
+                result.pageInfo || {
+                    hasNextPage: false,
+                    endCursor: null,
+                }
+            );
+        } catch (loadError) {
+            setError(loadError.message || "Unable to load more Shopify options.");
+        } finally {
+            setLoading(false);
+        }
+    }
+
+    return { items, pageInfo, loading, error, loadMore };
+}
+
+function MultiSelectField({
+    label,
+    placeholder,
+    items,
+    selectedItems,
+    onChange,
+    search,
+    onSearch,
+    loading,
+    error,
+    pageInfo,
+    onLoadMore,
+}) {
+    const query = search.trim().toLowerCase();
+    const visibleItems = items.filter(
+        (item) =>
+            !query ||
+            item.title.toLowerCase().includes(query) ||
+            item.subtitle.toLowerCase().includes(query)
+    );
+    const selectedIds = new Set(selectedItems.map((item) => item.id));
+    const allVisibleSelected =
+        visibleItems.length > 0 &&
+        visibleItems.every((item) => selectedIds.has(item.id));
+
+    function toggleAllVisible() {
+        onChange(
+            allVisibleSelected
+                ? selectedItems.filter(
+                      (item) => !visibleItems.some((visible) => visible.id === item.id)
+                  )
+                : [
+                      ...selectedItems,
+                      ...visibleItems.filter((item) => !selectedIds.has(item.id)),
+                  ]
+        );
+    }
+
+    function toggleItem(item) {
+        onChange(
+            selectedIds.has(item.id)
+                ? selectedItems.filter((selected) => selected.id !== item.id)
+                : [...selectedItems, item]
+        );
+    }
+
+    return (
+        <div className="discount-form-group">
+            <label>{label} *</label>
+            <input
+                type="search"
+                value={search}
+                onChange={(event) => onSearch(event.target.value)}
+                placeholder={placeholder}
+            />
+            <div className="discount-influencer-toolbar">
+                <span>{selectedItems.length} selected</span>
+                <button
+                    type="button"
+                    onClick={toggleAllVisible}
+                    disabled={visibleItems.length === 0}
+                >
+                    {allVisibleSelected ? "Clear visible" : "Select visible"}
+                </button>
+            </div>
+            {error && (
+                <div className="discount-form-feedback error" role="alert">
+                    {error}
+                </div>
+            )}
+            <div className="discount-influencer-list">
+                {loading && items.length === 0 ? (
+                    <p className="discount-influencer-empty">Loading Shopify options...</p>
+                ) : visibleItems.length === 0 ? (
+                    <p className="discount-influencer-empty">
+                        {items.length ? "No matching results." : "No Shopify options found."}
+                    </p>
+                ) : (
+                    visibleItems.map((item) => (
+                        <label className="discount-influencer-option" key={item.id}>
+                            <input
+                                type="checkbox"
+                                checked={selectedIds.has(item.id)}
+                                onChange={() => toggleItem(item)}
+                            />
+                            {item.image && (
+                                <img
+                                    className="discount-option-image"
+                                    src={item.image}
+                                    alt=""
+                                    loading="lazy"
+                                />
+                            )}
+                            <span>
+                                <strong>{item.title}</strong>
+                                {item.subtitle && <small>{item.subtitle}</small>}
+                            </span>
+                        </label>
+                    ))
+                )}
+            </div>
+            {pageInfo.hasNextPage && (
+                <button
+                    type="button"
+                    className="discount-load-more"
+                    onClick={onLoadMore}
+                    disabled={loading}
+                >
+                    {loading ? "Loading..." : "Load more"}
+                </button>
+            )}
+            {selectedItems.length > 0 && (
+                <div className="discount-selected-chips">
+                    {selectedItems.map((item) => (
+                        <span className="discount-selected-chip" key={item.id}>
+                            {item.title}
+                            <button
+                                type="button"
+                                aria-label={`Remove ${item.title}`}
+                                onClick={() => toggleItem(item)}
+                            >
+                                ×
+                            </button>
+                        </span>
+                    ))}
+                </div>
+            )}
+        </div>
+    );
+}
+
+function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
+    const [campaignName, setCampaignName] = useState("");
+    const [codePrefix, setCodePrefix] = useState("");
+    const [influencers, setInfluencers] = useState([]);
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [search, setSearch] = useState("");
+    const [discountMethod, setDiscountMethod] = useState("percentage");
+    const [discountValue, setDiscountValue] = useState("");
+    const [fixedAmountPerItem, setFixedAmountPerItem] = useState(false);
+    const [appliesTo, setAppliesTo] = useState("all");
+    const [purchaseType, setPurchaseType] = useState("one_time");
+    const [eligibility, setEligibility] = useState("all");
+    const [minimumRequirement, setMinimumRequirement] = useState("none");
+    const [minimumRequirementValue, setMinimumRequirementValue] = useState("");
+    const [startsAt, setStartsAt] = useState(() => localDateTimeValue(new Date()));
+    const [endsAt, setEndsAt] = useState("");
+    const [usageLimit, setUsageLimit] = useState("");
+    const [limitTotalUses, setLimitTotalUses] = useState(false);
+    const [appliesOncePerCustomer, setAppliesOncePerCustomer] = useState(false);
+    const [combinesWith, setCombinesWith] = useState({
+        productDiscounts: false,
+        orderDiscounts: false,
+        shippingDiscounts: false,
+    });
+    const [tags, setTags] = useState([]);
+    const [tagDraft, setTagDraft] = useState("");
+    const [collectionSearch, setCollectionSearch] = useState("");
+    const [productSearch, setProductSearch] = useState("");
+    const [segmentSearch, setSegmentSearch] = useState("");
+    const [customerIdInput, setCustomerIdInput] = useState("");
+    const [selectedCollections, setSelectedCollections] = useState([]);
+    const [selectedProducts, setSelectedProducts] = useState([]);
+    const [selectedSegments, setSelectedSegments] = useState([]);
+    const [influencerLoading, setInfluencerLoading] = useState(true);
+    const [error, setError] = useState("");
+    const [result, setResult] = useState(null);
+    const [submitting, setSubmitting] = useState(false);
+
+    const collections = useShopifyOptions(
+        "collections",
+        appliesTo === "collections"
+    );
+    const products = useShopifyOptions("products", appliesTo === "products", productSearch);
+    const segments = useShopifyOptions(
+        "customerSegments",
+        eligibility === "segments"
+    );
+    const selectedCustomerIds = useMemo(
+        () =>
+            [...new Set(
+                customerIdInput
+                    .split(/[,\s]+/)
+                    .map((value) => {
+                        const adminUrlId = value.match(/\/customers\/(\d+)/i);
+                        return adminUrlId ? adminUrlId[1] : value.trim();
+                    })
+                    .filter(Boolean)
+            )],
+        [customerIdInput]
+    );
+
+    useEffect(() => {
+        let cancelled = false;
+
+        async function loadInfluencers() {
+            setInfluencerLoading(true);
+            setError("");
+
+            try {
+                const data = await fetchInfluencersApi();
+                if (!cancelled) {
+                    setInfluencers(
+                        data.filter(
+                            (influencer) =>
+                                String(influencer.status || "")
+                                    .trim()
+                                    .toLowerCase() === "active"
+                        )
+                    );
+                }
+            } catch (loadError) {
+                if (!cancelled) {
+                    setError(loadError.message || "Unable to load active influencers.");
+                }
+            } finally {
+                if (!cancelled) {
+                    setInfluencerLoading(false);
+                }
+            }
+        }
+
+        loadInfluencers();
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    const filteredInfluencers = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        return influencers.filter((influencer) => {
+            const name = String(influencer.name || influencer.fullName || "").toLowerCase();
+            const email = String(influencer.email || "").toLowerCase();
+            return !query || name.includes(query) || email.includes(query);
+        });
+    }, [influencers, search]);
+
+    const selectedInfluencers = useMemo(
+        () =>
+            influencers.filter((influencer) =>
+                selectedIds.includes(String(influencer._id || influencer.id))
+            ),
+        [influencers, selectedIds]
+    );
+    const selectedCodePreviews = useMemo(
+        () =>
+            selectedInfluencers
+                .map((influencer) =>
+                    getInfluencerCodePreview(
+                        codePrefix,
+                        influencer.name || influencer.fullName,
+                        discountValue
+                    )
+                )
+                .filter(Boolean),
+        [selectedInfluencers, codePrefix, discountValue]
+    );
+    const hasDuplicateCodePreviews =
+        new Set(selectedCodePreviews).size !== selectedCodePreviews.length;
+
+    const allVisibleSelected =
+        filteredInfluencers.length > 0 &&
+        filteredInfluencers.every((influencer) =>
+            selectedIds.includes(String(influencer._id || influencer.id))
+        );
+    const allActiveInfluencersSelected =
+        influencers.length > 0 &&
+        influencers.every((influencer) =>
+            selectedIds.includes(String(influencer._id || influencer.id))
+        );
+
+    function toggleAllVisible() {
+        const visibleIds = filteredInfluencers.map((item) =>
+            String(item._id || item.id)
+        );
+        setSelectedIds((current) =>
+            allVisibleSelected
+                ? current.filter((id) => !visibleIds.includes(id))
+                : [...new Set([...current, ...visibleIds])]
+        );
+    }
+
+    function toggleInfluencer(id) {
+        setSelectedIds((current) =>
+            current.includes(id)
+                ? current.filter((selectedId) => selectedId !== id)
+                : [...current, id]
+        );
+    }
+
+    function addTag() {
+        const tag = tagDraft.trim();
+        if (!tag || tags.some((current) => current.toLowerCase() === tag.toLowerCase())) {
+            return;
+        }
+        setTags((current) => [...current, tag]);
+        setTagDraft("");
+    }
+
+    async function handleSubmit(event) {
+        event.preventDefault();
+        setError("");
+        setResult(null);
+
+        if (!campaignName.trim()) {
+            setError("Enter a campaign name.");
+            return;
+        }
+        if (selectedIds.length === 0) {
+            setError("Select at least one active influencer.");
+            return;
+        }
+        if (!codePrefix.trim()) {
+            setError("Enter a coupon code prefix.");
+            return;
+        }
+        if (!discountValue || Number(discountValue) <= 0 ||
+            (discountMethod === "percentage" && Number(discountValue) > 100)) {
+            setError(
+                discountMethod === "percentage"
+                    ? "Enter a percentage between 0 and 100."
+                    : "Enter a fixed discount greater than 0."
+            );
+            return;
+        }
+        if (hasDuplicateCodePreviews) {
+            setError(
+                    "Selected influencers create duplicate code previews. Their first three letters must be different."
+            );
+            return;
+        }
+        if (endsAt && endsAt <= startsAt) {
+            setError("End date must be after start date.");
+            return;
+        }
+        if (
+            (appliesTo === "collections" && selectedCollections.length === 0) ||
+            (appliesTo === "products" && selectedProducts.length === 0)
+        ) {
+            setError("Choose at least one collection or product.");
+            return;
+        }
+        if (
+            (eligibility === "segments" && selectedSegments.length === 0) ||
+            (eligibility === "customers" && selectedCustomerIds.length === 0)
+        ) {
+            setError("Enter at least one Shopify customer ID.");
+            return;
+        }
+        if (
+            minimumRequirement !== "none" &&
+            (!minimumRequirementValue ||
+                Number(minimumRequirementValue) <= 0 ||
+                (minimumRequirement === "quantity" &&
+                    !Number.isInteger(Number(minimumRequirementValue))))
+        ) {
+            setError("Enter a valid minimum purchase amount or quantity.");
+            return;
+        }
+        if (
+            limitTotalUses &&
+            (!usageLimit || !Number.isInteger(Number(usageLimit)) || Number(usageLimit) < 1)
+        ) {
+            setError("Enter a whole-number usage limit greater than zero.");
+            return;
+        }
+
+        try {
+            setSubmitting(true);
+            const response = await onSubmit?.({
+                campaignName: campaignName.trim(),
+                codePrefix: codePrefix.trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase(),
+                influencerIds: selectedIds,
+                discountMethod,
+                discountValue: Number(discountValue),
+                startsAt: new Date(startsAt).toISOString(),
+                endsAt: endsAt ? new Date(endsAt).toISOString() : null,
+                appliesTo,
+                collectionIds: selectedCollections.map((item) => item.id),
+                productIds: selectedProducts.map((item) => item.id),
+                purchaseType,
+                eligibility,
+                customerSegmentIds: selectedSegments.map((item) => item.id),
+                customerIds: selectedCustomerIds,
+                minimumRequirement,
+                minimumRequirementValue:
+                    minimumRequirement === "none"
+                        ? null
+                        : Number(minimumRequirementValue),
+                limitTotalUses,
+                usageLimit: limitTotalUses ? Number(usageLimit) : null,
+                appliesOncePerCustomer,
+                combinesWith,
+                tags,
+                fixedAmountPerItem,
+            });
+            setResult(response);
+            if (response?.failures?.length) {
+                setError(response.message || "Some influencer coupons could not be created.");
+            }
+        } catch (submitError) {
+            setError(submitError.message || "Unable to create influencer discount codes.");
+        } finally {
+            setSubmitting(false);
+        }
+    }
+
+    const isLoading = loading || submitting;
+
+    return (
+        <form className="create-discount-form influencer-discount-form" onSubmit={handleSubmit}>
+            <div className="discount-form-header">
+                <div className="discount-type-icon"><Tag size={22} /></div>
+                <div className="discount-type-info">
+                    <h3>Amount off products</h3>
+                    <p>Create a unique Shopify discount code for each selected active influencer.</p>
+                </div>
+            </div>
+
+            {error && <div className="discount-form-feedback error" role="alert">{error}</div>}
+            {result && result.createdCoupons?.length > 0 && (
+                <div className="discount-form-feedback success" role="status">
+                    <strong>{result.createdCoupons.length} unique code(s) created</strong>
+                    <ul>
+                        {result.createdCoupons.map((coupon, index) => {
+                            return (
+                                <li key={coupon._id || coupon.couponCode}>
+                                    {coupon.influencerName || `Influencer ${index + 1}`}: <code>{coupon.couponCode}</code>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    {result.refreshError && <span>{result.refreshError}</span>}
+                </div>
+            )}
+
+            <div className="discount-form-group">
+                <label htmlFor="influencer-campaign-name">Campaign name *</label>
+                <input
+                    id="influencer-campaign-name"
+                    type="text"
+                    maxLength={100}
+                    value={campaignName}
+                    onChange={(event) => setCampaignName(event.target.value)}
+                    placeholder="e.g. Winter Sale 2026"
+                    required
+                />
+            </div>
+
+            <div className="discount-form-group">
+                <label htmlFor="influencer-search">Active influencers *</label>
+                <input
+                    id="influencer-search"
+                    type="search"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search by name or email"
+                />
+                <div className="discount-influencer-toolbar">
+                    <span>{selectedIds.length} selected / {influencers.length} active</span>
+                    <button type="button" onClick={toggleAllVisible} disabled={!filteredInfluencers.length}>
+                        {allVisibleSelected ? "Clear visible" : "Select visible"}
+                    </button>
+                </div>
+                <label className="discount-checkbox discount-select-all">
+                    <input
+                        type="checkbox"
+                        checked={allActiveInfluencersSelected}
+                        onChange={(event) =>
+                            setSelectedIds(
+                                event.target.checked
+                                    ? influencers.map((influencer) =>
+                                          String(influencer._id || influencer.id)
+                                      )
+                                    : []
+                            )
+                        }
+                        disabled={influencerLoading || influencers.length === 0}
+                    />
+                    Select all active influencers ({influencers.length})
+                </label>
+                <div className="discount-influencer-list">
+                    {influencerLoading ? (
+                        <p className="discount-influencer-empty">Loading active influencers...</p>
+                    ) : filteredInfluencers.length === 0 ? (
+                        <p className="discount-influencer-empty">No active influencers found.</p>
+                    ) : filteredInfluencers.map((influencer) => {
+                        const id = String(influencer._id || influencer.id);
+                        const selected = selectedIds.includes(id);
+                        const codePreview = getInfluencerCodePreview(
+                            codePrefix,
+                            influencer.name || influencer.fullName,
+                            discountValue
+                        );
+                        return (
+                            <label className="discount-influencer-option" key={id}>
+                                <input
+                                    type="checkbox"
+                                    checked={selected}
+                                    onChange={() => toggleInfluencer(id)}
+                                />
+                                <span>
+                                    <strong>{influencer.name || influencer.fullName || "Unnamed influencer"}</strong>
+                                    <small>{influencer.email || "No email available"}</small>
+                                    {selected && (
+                                        <small className="discount-influencer-code-preview">
+                                            Preview:{" "}
+                                            {codePreview ? (
+                                                <code>{codePreview}</code>
+                                            ) : (
+                                                "Enter prefix and discount to preview"
+                                            )}
+                                        </small>
+                                    )}
+                                </span>
+                            </label>
+                        );
+                    })}
+                </div>
+            </div>
+
+            <section className="discount-shopify-section">
+                <h4>Discount code</h4>
+                <p className="discount-field-help">
+                    Code format: prefix + first 3 letters of the influencer name + discount value.
+                    {selectedIds.length > 0 && ` ${selectedIds.length} code(s) will be created.`}
+                </p>
+                <div className="discount-form-group">
+                    <label htmlFor="influencer-code-prefix">Coupon code prefix *</label>
+                    <input
+                        id="influencer-code-prefix"
+                        type="text"
+                        value={codePrefix}
+                        maxLength={20}
+                        onChange={(event) =>
+                            setCodePrefix(
+                                event.target.value
+                                    .replace(/[^a-zA-Z0-9]/g, "")
+                                    .toUpperCase()
+                            )
+                        }
+                        placeholder="e.g. NSK"
+                        required
+                    />
+                </div>
+                {hasDuplicateCodePreviews && (
+                    <div className="discount-form-feedback error" role="alert">
+                        Some selected influencers have the same first three letters and would get duplicate codes.
+                    </div>
+                )}
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Discount value</h4>
+                <div className="discount-form-row">
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-discount-method">Discount type *</label>
+                        <select
+                            id="influencer-discount-method"
+                            value={discountMethod}
+                            onChange={(event) => setDiscountMethod(event.target.value)}
+                        >
+                            <option value="percentage">Percentage</option>
+                            <option value="fixed">Fixed amount</option>
+                        </select>
+                    </div>
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-discount-value">Value *</label>
+                        <div className="discount-input-with-symbol">
+                            <input
+                                id="influencer-discount-value"
+                                type="number"
+                                min="0.01"
+                                max={discountMethod === "percentage" ? "100" : undefined}
+                                step="0.01"
+                                value={discountValue}
+                                onChange={(event) => setDiscountValue(event.target.value)}
+                                placeholder={discountMethod === "percentage" ? "10" : "200"}
+                                required
+                            />
+                            <span>{discountMethod === "percentage" ? "%" : "₹"}</span>
+                        </div>
+                    </div>
+                </div>
+                {discountMethod === "fixed" && (
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-fixed-amount-mode">Apply fixed amount</label>
+                        <select
+                            id="influencer-fixed-amount-mode"
+                            value={fixedAmountPerItem ? "each_item" : "across_items"}
+                            onChange={(event) =>
+                                setFixedAmountPerItem(event.target.value === "each_item")
+                            }
+                        >
+                            <option value="across_items">Across all eligible items</option>
+                            <option value="each_item">To each eligible item</option>
+                        </select>
+                    </div>
+                )}
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Applies to</h4>
+                <div className="discount-form-row">
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-applies-to">Products *</label>
+                        <select
+                            id="influencer-applies-to"
+                            value={appliesTo}
+                            onChange={(event) => setAppliesTo(event.target.value)}
+                        >
+                            <option value="all">All products</option>
+                            <option value="collections">Specific collections</option>
+                            <option value="products">Specific products</option>
+                        </select>
+                    </div>
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-purchase-type">Purchase type *</label>
+                        <select
+                            id="influencer-purchase-type"
+                            value={purchaseType}
+                            onChange={(event) => setPurchaseType(event.target.value)}
+                        >
+                            <option value="one_time">One-time purchase</option>
+                            <option value="subscription">Subscription</option>
+                            <option value="both">One-time purchase and subscription</option>
+                        </select>
+                    </div>
+                </div>
+                {appliesTo === "collections" && (
+                    <MultiSelectField
+                        label="Collections"
+                        placeholder="Search Shopify collections"
+                        items={collections.items}
+                        selectedItems={selectedCollections}
+                        onChange={setSelectedCollections}
+                        search={collectionSearch}
+                        onSearch={setCollectionSearch}
+                        loading={collections.loading}
+                        error={collections.error}
+                        pageInfo={collections.pageInfo}
+                        onLoadMore={collections.loadMore}
+                    />
+                )}
+                {appliesTo === "products" && (
+                    <MultiSelectField
+                        label="Products"
+                        placeholder="Search Shopify products"
+                        items={products.items}
+                        selectedItems={selectedProducts}
+                        onChange={setSelectedProducts}
+                        search={productSearch}
+                        onSearch={setProductSearch}
+                        loading={products.loading}
+                        error={products.error}
+                        pageInfo={products.pageInfo}
+                        onLoadMore={products.loadMore}
+                    />
+                )}
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Eligibility</h4>
+                <div className="discount-form-group">
+                    <label htmlFor="influencer-eligibility">Customers who can use this discount *</label>
+                    <select
+                        id="influencer-eligibility"
+                        value={eligibility}
+                        onChange={(event) => setEligibility(event.target.value)}
+                    >
+                        <option value="all">All customers</option>
+                        <option value="segments">Specific customer segments</option>
+                        <option value="customers">Specific customers</option>
+                    </select>
+                </div>
+                {eligibility === "segments" && (
+                    <MultiSelectField
+                        label="Customer segments"
+                        placeholder="Search customer segments"
+                        items={segments.items}
+                        selectedItems={selectedSegments}
+                        onChange={setSelectedSegments}
+                        search={segmentSearch}
+                        onSearch={setSegmentSearch}
+                        loading={segments.loading}
+                        error={segments.error}
+                        pageInfo={segments.pageInfo}
+                        onLoadMore={segments.loadMore}
+                    />
+                )}
+                {eligibility === "customers" && (
+                    <div className="discount-form-group">
+                        <label htmlFor="shopify-customer-ids">Shopify customer IDs *</label>
+                        <textarea
+                            id="shopify-customer-ids"
+                            className="discount-customer-ids-input"
+                            value={customerIdInput}
+                            onChange={(event) => setCustomerIdInput(event.target.value)}
+                            placeholder="Enter customer IDs separated by commas or new lines"
+                            rows={3}
+                        />
+                        <small className="discount-field-help">
+                            Use numeric IDs from the Shopify customer page URL or full Shopify customer GIDs.
+                            This avoids the Customer-object PII lookup; Shopify validates the IDs when the discount is created.
+                        </small>
+                    </div>
+                )}
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Minimum purchase requirements</h4>
+                {[
+                    ["none", "No minimum requirements"],
+                    ["amount", "Minimum purchase amount"],
+                    ["quantity", "Minimum quantity of items"],
+                ].map(([value, label]) => (
+                    <label className="discount-radio-option" key={value}>
+                        <input
+                            type="radio"
+                            name="influencer-minimum-requirement"
+                            value={value}
+                            checked={minimumRequirement === value}
+                            onChange={() => setMinimumRequirement(value)}
+                        />
+                        {label}
+                    </label>
+                ))}
+                {minimumRequirement !== "none" && (
+                    <div className="discount-form-group discount-minimum-value">
+                        <label htmlFor="influencer-minimum-value">
+                            {minimumRequirement === "amount"
+                                ? "Minimum purchase amount (₹)"
+                                : "Minimum item quantity"}
+                        </label>
+                        <input
+                            id="influencer-minimum-value"
+                            type="number"
+                            min="1"
+                            step={minimumRequirement === "amount" ? "0.01" : "1"}
+                            value={minimumRequirementValue}
+                            onChange={(event) =>
+                                setMinimumRequirementValue(event.target.value)
+                            }
+                            required
+                        />
+                    </div>
+                )}
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Maximum discount uses</h4>
+                <label className="discount-checkbox">
+                    <input
+                        type="checkbox"
+                        checked={limitTotalUses}
+                        onChange={(event) => setLimitTotalUses(event.target.checked)}
+                    />
+                    Limit number of times this discount can be used in total
+                </label>
+                {limitTotalUses && (
+                    <div className="discount-form-group discount-minimum-value">
+                        <label htmlFor="influencer-usage-limit">Total usage limit *</label>
+                        <input
+                            id="influencer-usage-limit"
+                            type="number"
+                            min="1"
+                            step="1"
+                            value={usageLimit}
+                            onChange={(event) => setUsageLimit(event.target.value)}
+                            required
+                        />
+                    </div>
+                )}
+                <label className="discount-checkbox">
+                    <input
+                        type="checkbox"
+                        checked={appliesOncePerCustomer}
+                        onChange={(event) =>
+                            setAppliesOncePerCustomer(event.target.checked)
+                        }
+                    />
+                    Limit to one use per customer
+                </label>
+                <small className="discount-field-help">
+                    Shopify tracks each customer by email or phone number at checkout.
+                </small>
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Combinations</h4>
+                {[
+                    ["productDiscounts", "Combine with product discounts"],
+                    ["orderDiscounts", "Combine with order discounts"],
+                    ["shippingDiscounts", "Combine with shipping discounts"],
+                ].map(([key, label]) => (
+                    <label className="discount-checkbox" key={key}>
+                        <input
+                            type="checkbox"
+                            checked={combinesWith[key]}
+                            onChange={(event) =>
+                                setCombinesWith((current) => ({
+                                    ...current,
+                                    [key]: event.target.checked,
+                                }))
+                            }
+                        />
+                        {label}
+                    </label>
+                ))}
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Active dates</h4>
+                <div className="discount-form-row">
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-start-date">Start date *</label>
+                        <input
+                            id="influencer-start-date"
+                            type="datetime-local"
+                            value={startsAt}
+                            onChange={(event) => setStartsAt(event.target.value)}
+                            required
+                        />
+                    </div>
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-end-date">End date</label>
+                        <input
+                            id="influencer-end-date"
+                            type="datetime-local"
+                            value={endsAt}
+                            min={startsAt}
+                            onChange={(event) => setEndsAt(event.target.value)}
+                        />
+                    </div>
+                </div>
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Sales channel access</h4>
+                <label className="discount-checkbox is-disabled">
+                    <input type="checkbox" disabled />
+                    Allow discount to be featured on selected channels
+                </label>
+                <small className="discount-field-help">
+                    Shopify Admin GraphQL does not expose this setting for basic discount codes.
+                </small>
+            </section>
+
+            <section className="discount-shopify-section">
+                <h4>Tags</h4>
+                <div className="discount-tag-entry">
+                    <input
+                        type="text"
+                        value={tagDraft}
+                        maxLength={255}
+                        placeholder="Add tags"
+                        onChange={(event) => setTagDraft(event.target.value)}
+                        onKeyDown={(event) => {
+                            if (event.key === "Enter") {
+                                event.preventDefault();
+                                addTag();
+                            }
+                        }}
+                    />
+                    <button type="button" onClick={addTag} disabled={!tagDraft.trim()}>
+                        Add tag
+                    </button>
+                </div>
+                {tags.length > 0 && (
+                    <div className="discount-selected-chips">
+                        {tags.map((tag) => (
+                            <span className="discount-selected-chip" key={tag}>
+                                {tag}
+                                <button
+                                    type="button"
+                                    aria-label={`Remove tag ${tag}`}
+                                    onClick={() =>
+                                        setTags((current) =>
+                                            current.filter((item) => item !== tag)
+                                        )
+                                    }
+                                >
+                                    ×
+                                </button>
+                            </span>
+                        ))}
+                    </div>
+                )}
+            </section>
+
+            <div className="discount-form-footer">
+                <button type="button" className="discount-cancel-btn" onClick={onBack} disabled={isLoading}>
+                    Back
+                </button>
+                <button
+                    type="submit"
+                    className="discount-continue-btn"
+                    disabled={isLoading || influencerLoading || influencers.length === 0}
+                >
+                    {isLoading ? "Creating codes..." : `Create ${selectedIds.length || ""} discount code${selectedIds.length === 1 ? "" : "s"}`}
+                </button>
+            </div>
+        </form>
+    );
+}
+
+function LegacyBasicDiscountForm({
     discountType,
     onSubmit,
     onBack,
@@ -220,4 +1244,12 @@ export default function AppDiscountForm({
             </div>
         </form>
     );
+}
+
+export default function BasicDiscountForm(props) {
+    if (props.discountType === "DiscountCodeBasic") {
+        return <InfluencerDiscountForm {...props} />;
+    }
+
+    return <LegacyBasicDiscountForm {...props} />;
 }

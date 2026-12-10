@@ -60,6 +60,17 @@ export async function fetchDiscountTypesApi() {
   return data.discountTypes || [];
 }
 
+export async function fetchDiscountFormOptionsApi(
+  resource,
+  { search = "", after = "" } = {}
+) {
+  const params = new URLSearchParams({ resource });
+  if (search) params.set("search", search);
+  if (after) params.set("after", after);
+
+  return request(`discount-creation/form-options?${params.toString()}`);
+}
+
 export async function bulkDeactivateApi(ids) {
   const data = await request("discounts/bulk-deactivate", {
     method: "POST",
