@@ -58,7 +58,7 @@ export default function AdminLayout({
           {children}
         </main>
 
-        <AdminFooter />
+        {/* <AdminFooter /> */}
 
       </div>
     </div>
