@@ -499,7 +499,7 @@ export default function InfluencerReport() {
                                                             </td>
 
                                                             <td>
-                                                                <span className="ir-coupon">
+                                                                <span className="coupon-code">
                                                                     {order.couponCode ||
                                                                         "-"}
                                                                 </span>
