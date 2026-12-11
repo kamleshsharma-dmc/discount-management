@@ -1257,50 +1257,135 @@ export async function getInfluencerCampaign(req, res) {
 }
 
 // Get all coupons assigned to one influencer
+// export async function getInfluencerCoupons(req, res) {
+//   try {
+//     const { influencerId } = req.params;
+
+//     if (!mongoose.Types.ObjectId.isValid(influencerId)) {
+//       return res.status(400).json({
+//         success: false,
+//         message: "Invalid influencer ID.",
+//       });
+//     }
+
+//     const influencer = await Influencer.findById(influencerId);
+
+//     if (!influencer) {
+//       return res.status(404).json({
+//         success: false,
+//         message: "Influencer not found.",
+//       });
+//     }
+
+//     const coupons = await InfluencerCoupon.find({
+//       influencerId,
+//     }).sort({ createdAt: -1 });
+
+//     return res.status(200).json({
+//       success: true,
+//       influencer: {
+//         id: influencer._id,
+//         name: influencer.name,
+//         email: influencer.email,
+//       },
+//       total: coupons.length,
+//       coupons,
+//     });
+
+//   } catch (error) {
+//     console.error("Get Influencer Coupons Error:", error);
+
+//     return res.status(500).json({
+//       success: false,
+//       message: error.message || "Failed to fetch influencer coupons.",
+//     });
+//   }
+// }
+
+
 export async function getInfluencerCoupons(req, res) {
-  try {
-    const { influencerId } = req.params;
+    try {
+        const { influencerId } = req.params;
 
-    if (!mongoose.Types.ObjectId.isValid(influencerId)) {
-      return res.status(400).json({
-        success: false,
-        message: "Invalid influencer ID.",
-      });
+        if (!mongoose.Types.ObjectId.isValid(influencerId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid influencer ID.",
+            });
+        }
+
+        const influencer = await Influencer.findById(influencerId);
+
+        if (!influencer) {
+            return res.status(404).json({
+                success: false,
+                message: "Influencer not found.",
+            });
+        }
+
+        const coupons = await InfluencerCoupon.find({
+            influencerId,
+        }).sort({ createdAt: -1 });
+
+        const discountIds = [
+            ...new Set(
+                coupons
+                    .map((coupon) => coupon.shopifyDiscountId)
+                    .filter(Boolean)
+            ),
+        ];
+
+        const usageByCode = new Map();
+
+        await Promise.all(
+            discountIds.map(async (discountId) => {
+                try {
+                    const usage = await getDiscountCodeUsageService(discountId);
+
+                    usage.codes.forEach((item) => {
+                        usageByCode.set(
+                            String(item.code || "").toUpperCase(),
+                            item.usedCount
+                        );
+                    });
+                } catch (error) {
+                    console.error(
+                        `Usage fetch failed for ${discountId}:`,
+                        error.message
+                    );
+                }
+            })
+        );
+
+        const couponsWithUsage = coupons.map((coupon) => ({
+            ...coupon.toObject(),
+            usedCount:
+                usageByCode.get(
+                    String(coupon.couponCode || "").toUpperCase()
+                ) ?? 0,
+        }));
+
+        return res.status(200).json({
+            success: true,
+            influencer: {
+                id: influencer._id,
+                name: influencer.name,
+                email: influencer.email,
+            },
+            total: coupons.length,
+            coupons: couponsWithUsage,
+        });
+
+    } catch (error) {
+        console.error("Get Influencer Coupons Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Failed to fetch influencer coupons.",
+        });
     }
-
-    const influencer = await Influencer.findById(influencerId);
-
-    if (!influencer) {
-      return res.status(404).json({
-        success: false,
-        message: "Influencer not found.",
-      });
-    }
-
-    const coupons = await InfluencerCoupon.find({
-      influencerId,
-    }).sort({ createdAt: -1 });
-
-    return res.status(200).json({
-      success: true,
-      influencer: {
-        id: influencer._id,
-        name: influencer.name,
-        email: influencer.email,
-      },
-      total: coupons.length,
-      coupons,
-    });
-
-  } catch (error) {
-    console.error("Get Influencer Coupons Error:", error);
-
-    return res.status(500).json({
-      success: false,
-      message: error.message || "Failed to fetch influencer coupons.",
-    });
-  }
 }
+
 
 // Get all influencer coupons
 // Get all influencer coupons

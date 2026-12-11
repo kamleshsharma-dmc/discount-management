@@ -3,6 +3,10 @@ import Influencer from "../models/Influencer.js";
 import { influencerSchema } from "../validations/influencerSchema.js";
 import InfluencerOrder from "../models/InfluencerOrder.js";
 // CREATE INFLUENCER
+import InfluencerCoupon from "../models/InfluencerCoupon.js";
+import InfluencerDiscountAssignment from "../models/InfluencerDiscountAssignment.js";
+
+
 export async function createInfluencer(req, res) {
     try {
         const validation = validateInfluencer(req.body);
@@ -55,23 +59,84 @@ export async function createInfluencer(req, res) {
 
 // GET ALL INFLUENCERS
 export async function getAllInfluencers(req, res) {
-  try {
-    const influencers = await Influencer.find()
-      .sort({ createdAt: -1 });
+    try {
+        const influencers = await Influencer.find()
+            .sort({ createdAt: -1 })
+            .lean();
 
-    return res.status(200).json({
-      success: true,
-      total: influencers.length,
-      influencers,
-    });
-  } catch (error) {
-    console.error("Get influencers error:", error);
+        const influencerIds = influencers.map(
+            (influencer) => influencer._id
+        );
 
-    return res.status(500).json({
-      success: false,
-      message: "Failed to fetch influencers",
-    });
-  }
+        // Count created influencer coupons
+        const couponCounts = await InfluencerCoupon.aggregate([
+            {
+                $match: {
+                    influencerId: { $in: influencerIds },
+                },
+            },
+            {
+                $group: {
+                    _id: "$influencerId",
+                    count: { $sum: 1 },
+                },
+            },
+        ]);
+
+        // Count assigned Shopify discounts
+        const assignmentCounts = await InfluencerDiscountAssignment.aggregate([
+            {
+                $match: {
+                    influencerId: { $in: influencerIds },
+                },
+            },
+            {
+                $group: {
+                    _id: "$influencerId",
+                    count: { $sum: 1 },
+                },
+            },
+        ]);
+
+        const couponCountMap = new Map(
+            couponCounts.map((item) => [
+                String(item._id),
+                item.count,
+            ])
+        );
+
+        const assignmentCountMap = new Map(
+            assignmentCounts.map((item) => [
+                String(item._id),
+                item.count,
+            ])
+        );
+
+        const influencersWithCount = influencers.map((influencer) => {
+            const id = String(influencer._id);
+
+            return {
+                ...influencer,
+                couponCount:
+                    (couponCountMap.get(id) || 0) +
+                    (assignmentCountMap.get(id) || 0),
+            };
+        });
+
+        return res.status(200).json({
+            success: true,
+            total: influencersWithCount.length,
+            influencers: influencersWithCount,
+        });
+
+    } catch (error) {
+        console.error("Get All Influencers Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: error.message || "Failed to fetch influencers.",
+        });
+    }
 }
 
 

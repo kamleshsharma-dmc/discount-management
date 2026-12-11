@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BrowserRouter,
@@ -46,8 +45,9 @@ import InfluencerList from "./components/influencer/InfluencerList";
 import InfluencerCouponManagement from "./components/influencer/InfluencerCouponManagement";
 import InfluencerReport from "./components/InfluencerReport/InfluencerReport";
 
-// Campaign Component
+// Campaign Components
 import CampaignManagement from "./components/campaign/CampaignCreate";
+import CampaignList from "./components/campaign/CampaignList";
 
 // ========================================
 // ROOT REDIRECT
@@ -85,6 +85,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
   const isInfluencerCouponsPage = useMatch("/influencer-coupons");
   const isInfluencerReportPage = useMatch("/influencer-report");
   const isCampaignPage = useMatch("/campaign");
+  const isCampaignListPage = useMatch("/campaigns");
 
   const currentPage = isDashboardPage
     ? "dashboard"
@@ -100,7 +101,9 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
               ? "influencer-report"
               : isCampaignPage
                 ? "campaign"
-                : "discounts";
+                : isCampaignListPage
+                  ? "campaigns"
+                  : "discounts";
 
   const selectedOrderDiscount =
     searchParams.get("discountCode") || "";
@@ -712,9 +715,11 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
               ? "Influencer Report"
               : currentPage === "campaign"
                 ? "Campaign Management"
-                : currentPage === "discounts-create"
-                  ? "Create Discount"
-                  : "Discounts";
+                : currentPage === "campaigns"
+                  ? "Campaigns"
+                  : currentPage === "discounts-create"
+                    ? "Create Discount"
+                    : "Discounts";
 
   // ========================================
   // DISCOUNT FORM HANDLERS
@@ -734,6 +739,8 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
     );
   };
 
+  // Edit: campaign load karke Create page (edit mode) kholta hai.
+  // List page (/campaigns) se bhi kaam karta hai.
   const handleEditCampaign = async (campaign) => {
     setEditingCampaignId(campaign.id);
     setError("");
@@ -742,14 +749,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
       setEditingCampaign(data);
       setSelectedDiscountType("DiscountCodeBasic");
       setShowDiscountSelector(false);
-      setSearchParams(
-        (current) => {
-          const next = new URLSearchParams(current);
-          next.set("discountType", "DiscountCodeBasic");
-          return next;
-        },
-        { replace: true }
-      );
+      navigate("/discounts-create?discountType=DiscountCodeBasic");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       handleRequestError(err);
@@ -901,6 +901,17 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
                   </div>
                 )}
             </>
+          }
+        />
+
+        {/* CAMPAIGN LIST */}
+        <Route
+          path="/campaigns"
+          element={
+            <CampaignList
+              onEditCampaign={handleEditCampaign}
+              editingCampaignId={editingCampaignId}
+            />
           }
         />
 

@@ -2163,3 +2163,200 @@
         grid-template-columns: 1fr;
     }
 }
+
+
+/* ========================================
+   FULL WIDTH LAYOUT - COL-12
+======================================== */
+
+/* Create Discount Page */
+
+.create-discount-page {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Admin Main Page */
+
+.admin-main .admin-page:has(.create-discount-page) {
+    width: 100%;
+    max-width: none;
+    box-sizing: border-box;
+    padding-inline: 12px;
+}
+
+/* Influencer Discount Form */
+
+.influencer-discount-form {
+    display: grid;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* Create Discount Form */
+
+.create-discount-form {
+    display: grid;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 0;
+    box-sizing: border-box;
+}
+
+/* Shopify Sections */
+
+.influencer-discount-form > .discount-shopify-section {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* Campaign List - Full Width */
+
+.discount-campaigns {
+    display: grid;
+    grid-column: 1 / -1;
+
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+
+    box-sizing: border-box;
+    margin: 10px 0 0;
+}
+
+/* Campaign Header */
+
+.discount-campaigns-header {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Campaign Actions */
+
+.discount-campaign-actions {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+}
+
+/* Campaign Table */
+
+.discount-campaign-table-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    max-height: 350px;
+    overflow-x: auto;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.discount-campaign-table,
+.discount-coupon-table {
+    width: 100%;
+    min-width: 600px;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+/* Campaign Detail */
+
+.discount-campaign-detail-cell {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.discount-campaign-detail-cell .discount-coupon-table {
+    width: 100%;
+}
+
+/* Form Rows */
+
+.influencer-discount-form .discount-form-row {
+    display: grid;
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+}
+
+/* Form Sections */
+
+.discount-shopify-section,
+.discount-form-section,
+.create-discount-card {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Responsive */
+
+@media (max-width: 860px) {
+    .admin-main .admin-page:has(.create-discount-page) {
+        padding-inline: 10px;
+    }
+}
+
+@media (max-width: 640px) {
+    .discount-campaigns {
+        width: 100%;
+        padding: 12px;
+    }
+
+    .discount-campaigns-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    .discount-campaign-actions {
+        width: 100%;
+    }
+
+    .discount-campaign-search {
+        width: 100%;
+        min-width: 0;
+        flex: 1;
+    }
+
+    .influencer-discount-form > .discount-shopify-section {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .influencer-discount-form > .discount-shopify-section > * {
+        grid-column: 1 / -1;
+    }
+
+    .influencer-discount-form .discount-form-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+}
+
+@media (max-width: 480px) {
+    .admin-main .admin-page:has(.create-discount-page) {
+        padding-inline: 8px;
+    }
+
+    .discount-campaigns {
+        padding: 10px;
+    }
+
+    .create-discount-form {
+        padding: 10px;
+    }
+}

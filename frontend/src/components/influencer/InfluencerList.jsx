@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 
 import {
     fetchInfluencersApi,
@@ -10,8 +11,11 @@ import {
 
 import { influencerSchema } from "../validations/influencerSchema";
 import InfluencerDetails from "./InfluencerDetails";
+import ImportInfluencersModal from "./ImportInfluencersModal";
 
 export default function InfluencerList() {
+    const navigate = useNavigate();
+
     const [influencers, setInfluencers] = useState([]);
     const [loading, setLoading] = useState(false);
     const [submitting, setSubmitting] = useState(false);
@@ -19,6 +23,7 @@ export default function InfluencerList() {
     const [search, setSearch] = useState("");
     const [showModal, setShowModal] = useState(false);
     const [editingId, setEditingId] = useState(null);
+    const [showImport, setShowImport] = useState(false);
 
     // SELECTED INFLUENCER DETAILS
     const [selectedInfluencer, setSelectedInfluencer] = useState(null);
@@ -39,7 +44,10 @@ export default function InfluencerList() {
         fetchInfluencers();
     }, []);
 
+    // ========================================
     // GET ALL INFLUENCERS
+    // ========================================
+
     const fetchInfluencers = async () => {
         try {
             setLoading(true);
@@ -55,7 +63,10 @@ export default function InfluencerList() {
         }
     };
 
+    // ========================================
     // HANDLE INPUT CHANGES
+    // ========================================
+
     const handleChange = (e) => {
         const { name, value } = e.target;
 
@@ -70,7 +81,10 @@ export default function InfluencerList() {
         }));
     };
 
+    // ========================================
     // OPEN ADD MODAL
+    // ========================================
+
     const handleAdd = () => {
         setEditingId(null);
         setErrors({});
@@ -85,7 +99,10 @@ export default function InfluencerList() {
         setShowModal(true);
     };
 
+    // ========================================
     // OPEN EDIT MODAL
+    // ========================================
+
     const handleEdit = (influencer) => {
         setEditingId(influencer._id);
 
@@ -100,13 +117,15 @@ export default function InfluencerList() {
         setShowModal(true);
     };
 
+    // ========================================
     // CREATE / UPDATE INFLUENCER
+    // ========================================
+
     const handleSubmit = async (e) => {
         e.preventDefault();
 
         if (submitting) return;
 
-        // FRONTEND VALIDATION
         const result = influencerSchema.safeParse({
             ...formData,
             name: formData.name.trim(),
@@ -150,7 +169,6 @@ export default function InfluencerList() {
         } catch (error) {
             console.error("Save influencer error:", error);
 
-            // BACKEND VALIDATION ERRORS
             if (error.errors && typeof error.errors === "object") {
                 setErrors(error.errors);
             } else {
@@ -161,7 +179,10 @@ export default function InfluencerList() {
         }
     };
 
+    // ========================================
     // ACTIVATE / DEACTIVATE INFLUENCER
+    // ========================================
+
     const handleStatusChange = async (influencer) => {
         const newStatus =
             influencer.status === "Active" ? "Inactive" : "Active";
@@ -179,7 +200,22 @@ export default function InfluencerList() {
         }
     };
 
+    // ========================================
+    // OPEN INFLUENCER COUPONS PAGE
+    // ========================================
+
+    const handleViewCoupons = (influencer) => {
+        navigate(`/influencers/${influencer._id}/coupons`, {
+            state: {
+                influencer,
+            },
+        });
+    };
+
+    // ========================================
     // SEARCH INFLUENCERS
+    // ========================================
+
     const filteredInfluencers = influencers.filter((influencer) => {
         const searchValue = search.toLowerCase().trim();
 
@@ -191,7 +227,10 @@ export default function InfluencerList() {
         );
     });
 
+    // ========================================
     // PAGINATION
+    // ========================================
+
     const totalPages = Math.ceil(
         filteredInfluencers.length / itemsPerPage
     );
@@ -237,17 +276,31 @@ export default function InfluencerList() {
                     <h2>Influencer List</h2>
                 </div>
 
-                <button
-                    className="add-influencer-btn"
-                    onClick={handleAdd}
-                >
-                    + Add Influencer
-                </button>
+                <div className="influencer-header-actions">
+
+                    <button
+                        type="button"
+                        className="import-influencer-btn"
+                        onClick={() => setShowImport(true)}
+                    >
+                        Import CSV / Excel
+                    </button>
+
+                    <button
+                        type="button"
+                        className="add-influencer-btn"
+                        onClick={handleAdd}
+                    >
+                        + Add Influencer
+                    </button>
+
+                </div>
             </div>
 
             {/* INFLUENCER TABLE */}
             <div className="influencer-card">
 
+                {/* SEARCH */}
                 <div className="influencer-toolbar">
 
                     <input
@@ -259,6 +312,7 @@ export default function InfluencerList() {
 
                 </div>
 
+                {/* TABLE */}
                 <div className="influencer-table-wrapper">
 
                     <table className="influencer-table">
@@ -269,6 +323,7 @@ export default function InfluencerList() {
                                 <th>Name</th>
                                 <th>Email</th>
                                 <th>Contact Number</th>
+                                <th>Coupon No.</th>
                                 <th>Status</th>
                                 <th>Created Date</th>
                                 <th>Actions</th>
@@ -279,13 +334,13 @@ export default function InfluencerList() {
 
                             {loading ? (
                                 <tr>
-                                    <td colSpan="7" className="table-message">
+                                    <td colSpan="8" className="table-message">
                                         Loading influencers...
                                     </td>
                                 </tr>
                             ) : filteredInfluencers.length === 0 ? (
                                 <tr>
-                                    <td colSpan="7" className="table-message">
+                                    <td colSpan="8" className="table-message">
                                         No influencers found.
                                     </td>
                                 </tr>
@@ -293,11 +348,12 @@ export default function InfluencerList() {
                                 paginatedInfluencers.map((influencer, index) => (
                                     <tr key={influencer._id}>
 
+                                        {/* SERIAL NUMBER */}
                                         <td>
                                             {startIndex + index + 1}
                                         </td>
 
-                                        {/* CLICKABLE INFLUENCER NAME */}
+                                        {/* INFLUENCER NAME */}
                                         <td>
                                             <button
                                                 type="button"
@@ -310,14 +366,31 @@ export default function InfluencerList() {
                                             </button>
                                         </td>
 
+                                        {/* EMAIL */}
                                         <td>
                                             {influencer.email}
                                         </td>
 
+                                        {/* CONTACT NUMBER */}
                                         <td>
                                             {influencer.contactNumber}
                                         </td>
 
+                                        {/* COUPON COUNT */}
+                                        <td>
+                                            <button
+                                                type="button"
+                                                className="influencer-name-link"
+                                                onClick={() =>
+                                                    handleViewCoupons(influencer)
+                                                }
+                                                title={`View ${influencer.couponCount ?? 0} coupons`}
+                                            >
+                                                {influencer.couponCount ?? 0}
+                                            </button>
+                                        </td>
+
+                                        {/* STATUS */}
                                         <td>
                                             <span
                                                 className={`influencer-status ${
@@ -330,6 +403,7 @@ export default function InfluencerList() {
                                             </span>
                                         </td>
 
+                                        {/* CREATED DATE */}
                                         <td>
                                             {influencer.createdAt
                                                 ? new Date(
@@ -338,10 +412,12 @@ export default function InfluencerList() {
                                                 : "-"}
                                         </td>
 
+                                        {/* ACTIONS */}
                                         <td>
                                             <div className="influencer-actions">
 
                                                 <button
+                                                    type="button"
                                                     className="edit-btn"
                                                     onClick={() =>
                                                         handleEdit(influencer)
@@ -351,6 +427,7 @@ export default function InfluencerList() {
                                                 </button>
 
                                                 <button
+                                                    type="button"
                                                     className="status-btn"
                                                     onClick={() =>
                                                         handleStatusChange(influencer)
@@ -403,6 +480,7 @@ export default function InfluencerList() {
                             </select>
 
                             <button
+                                type="button"
                                 className="pagination-btn"
                                 onClick={() =>
                                     setCurrentPage((prev) => prev - 1)
@@ -417,6 +495,7 @@ export default function InfluencerList() {
                                 (_, index) => index + 1
                             ).map((page) => (
                                 <button
+                                    type="button"
                                     key={page}
                                     className={`pagination-btn ${
                                         currentPage === page ? "active" : ""
@@ -428,11 +507,15 @@ export default function InfluencerList() {
                             ))}
 
                             <button
+                                type="button"
                                 className="pagination-btn"
                                 onClick={() =>
                                     setCurrentPage((prev) => prev + 1)
                                 }
-                                disabled={currentPage === totalPages}
+                                disabled={
+                                    currentPage === totalPages ||
+                                    totalPages === 0
+                                }
                             >
                                 Next
                             </button>
@@ -475,6 +558,7 @@ export default function InfluencerList() {
 
                         <form onSubmit={handleSubmit} noValidate>
 
+                            {/* NAME */}
                             <div className="influencer-form-group">
 
                                 <label>Influencer Name</label>
@@ -496,6 +580,7 @@ export default function InfluencerList() {
 
                             </div>
 
+                            {/* EMAIL */}
                             <div className="influencer-form-group">
 
                                 <label>Email Address</label>
@@ -517,6 +602,7 @@ export default function InfluencerList() {
 
                             </div>
 
+                            {/* CONTACT NUMBER */}
                             <div className="influencer-form-group">
 
                                 <label>Contact Number</label>
@@ -538,6 +624,7 @@ export default function InfluencerList() {
 
                             </div>
 
+                            {/* STATUS */}
                             {editingId && (
                                 <div className="influencer-form-group">
 
@@ -555,6 +642,7 @@ export default function InfluencerList() {
                                 </div>
                             )}
 
+                            {/* MODAL ACTIONS */}
                             <div className="influencer-modal-actions">
 
                                 <button
@@ -584,6 +672,15 @@ export default function InfluencerList() {
 
                     </div>
                 </div>
+            )}
+
+            {/* IMPORT CSV / EXCEL MODAL */}
+            {showImport && (
+                <ImportInfluencersModal
+                    existingInfluencers={influencers}
+                    onClose={() => setShowImport(false)}
+                    onImported={fetchInfluencers}
+                />
             )}
 
         </div>
