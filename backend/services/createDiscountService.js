@@ -63,15 +63,9 @@ const discountMutations = {
   `,
 };
 
-export async function createDiscountService(discountType, input) {
+async function shopifyGraphqlRequest(query, variables) {
   if (!SHOPIFY_STORE || !SHOPIFY_ADMIN_TOKEN) {
     throw new Error("Shopify credentials are missing in .env");
-  }
-
-  const mutation = discountMutations[discountType];
-
-  if (!mutation) {
-    throw new Error("Unsupported discount type");
   }
 
   const response = await fetch(
@@ -83,10 +77,8 @@ export async function createDiscountService(discountType, input) {
         "X-Shopify-Access-Token": SHOPIFY_ADMIN_TOKEN,
       },
       body: JSON.stringify({
-        query: mutation,
-        variables: {
-          discount: input,
-        },
+        query,
+        variables,
       }),
     }
   );
@@ -103,7 +95,20 @@ export async function createDiscountService(discountType, input) {
     throw new Error(result.errors[0].message);
   }
 
-  const mutationResult = Object.values(result.data || {})[0];
+  return result.data;
+}
+
+export async function createDiscountService(discountType, input) {
+  const mutation = discountMutations[discountType];
+
+  if (!mutation) {
+    throw new Error("Unsupported discount type");
+  }
+
+  const data = await shopifyGraphqlRequest(mutation, {
+    discount: input,
+  });
+  const mutationResult = Object.values(data || {})[0];
 
   if (mutationResult?.userErrors?.length) {
     throw new Error(
@@ -121,4 +126,76 @@ export async function createDiscountService(discountType, input) {
     id: mutationResult.codeDiscountNode.id,
     discountType,
   };
+}
+
+export async function addDiscountRedeemCodesService(discountId, codes) {
+  const mutation = `
+    mutation AddDiscountRedeemCodes($discountId: ID!, $codes: [DiscountRedeemCodeInput!]!) {
+      discountRedeemCodeBulkAdd(discountId: $discountId, codes: $codes) {
+        bulkCreation {
+          id
+          done
+          codesCount
+          importedCount
+          failedCount
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  `;
+  const data = await shopifyGraphqlRequest(mutation, {
+    discountId,
+    codes: codes.map((code) => ({ code })),
+  });
+  const result = data?.discountRedeemCodeBulkAdd;
+
+  if (result?.userErrors?.length) {
+    throw new Error(
+      result.userErrors.map((error) => error.message).join(", ")
+    );
+  }
+  if (!result?.bulkCreation?.id) {
+    throw new Error("Shopify did not return a bulk code creation ID.");
+  }
+
+  return result.bulkCreation;
+}
+
+export async function getDiscountRedeemCodeBulkCreationService(bulkCreationId) {
+  const query = `
+    query GetDiscountRedeemCodeBulkCreation($id: ID!) {
+      discountRedeemCodeBulkCreation(id: $id) {
+        id
+        done
+        codesCount
+        importedCount
+        failedCount
+        codes(first: 250) {
+          nodes {
+            code
+            discountRedeemCode {
+              id
+              code
+            }
+            errors {
+              message
+            }
+          }
+        }
+      }
+    }
+  `;
+  const data = await shopifyGraphqlRequest(query, {
+    id: bulkCreationId,
+  });
+  const creation = data?.discountRedeemCodeBulkCreation;
+
+  if (!creation) {
+    throw new Error("Shopify could not find the bulk code creation operation.");
+  }
+
+  return creation;
 }

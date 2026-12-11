@@ -167,10 +167,10 @@ code {
 
 .admin-main .admin-page {
   width: 100%;
-  max-width: 1440px;
+  max-width: 1600px;
   flex: 1;
   margin: 0 auto;
-  padding: 28px 34px 76px;
+  padding: 22px 20px 68px;
 }
 
 .admin-footer {
@@ -196,7 +196,7 @@ code {
 }
 
 .admin-main .dashboard-shell .manager-card {
-  padding: 0 26px 18px;
+  padding: 0 20px 16px;
 }
 
 .admin-main .dashboard-shell .manager-header {
@@ -246,13 +246,13 @@ code {
   }
 
   .admin-main .admin-page {
-    padding: 22px 18px 76px;
+    padding: 18px 14px 68px;
   }
 }
 
 @media (max-width: 600px) {
   .admin-main .admin-page {
-    padding: 16px 12px 82px;
+    padding: 14px 8px 74px;
   }
 
   .admin-footer {

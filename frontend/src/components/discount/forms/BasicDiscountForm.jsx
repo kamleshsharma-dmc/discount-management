@@ -4,6 +4,7 @@ import { Tag, Zap, Info } from "lucide-react";
 import { fetchInfluencersApi } from "../../../services/influencerApi";
 import { fetchCollectionsApi } from "../../../services/collectionApi";
 import { fetchDiscountFormOptionsApi } from "../../../services/discountApi";
+import CampaignCouponsList from "../CampaignCouponsList";
 import "./forms.css";
 
 function localDateTimeValue(date) {
@@ -289,6 +290,8 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
     const [error, setError] = useState("");
     const [result, setResult] = useState(null);
     const [submitting, setSubmitting] = useState(false);
+    const [campaignRefreshKey, setCampaignRefreshKey] = useState(0);
+    const [createdDiscountId, setCreatedDiscountId] = useState("");
 
     const collections = useShopifyOptions(
         "collections",
@@ -433,6 +436,10 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
             setError("Select at least one active influencer.");
             return;
         }
+        if (selectedIds.length > 251) {
+            setError("Select no more than 251 influencers for one Shopify discount rule.");
+            return;
+        }
         if (!codePrefix.trim()) {
             setError("Enter a coupon code prefix.");
             return;
@@ -518,6 +525,10 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 fixedAmountPerItem,
             });
             setResult(response);
+            if (response?.createdCoupons?.length) {
+                setCampaignRefreshKey((current) => current + 1);
+                setCreatedDiscountId(response.shopifyDiscountId || "");
+            }
             if (response?.failures?.length) {
                 setError(response.message || "Some influencer coupons could not be created.");
             }
@@ -531,12 +542,13 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
     const isLoading = loading || submitting;
 
     return (
+        <>
         <form className="create-discount-form influencer-discount-form" onSubmit={handleSubmit}>
             <div className="discount-form-header">
                 <div className="discount-type-icon"><Tag size={22} /></div>
                 <div className="discount-type-info">
                     <h3>Amount off products</h3>
-                    <p>Create a unique Shopify discount code for each selected active influencer.</p>
+                    <p>Create one Shopify discount rule with a unique code for each selected active influencer.</p>
                 </div>
             </div>
 
@@ -557,19 +569,94 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 </div>
             )}
 
-            <div className="discount-form-group">
-                <label htmlFor="influencer-campaign-name">Campaign name *</label>
-                <input
-                    id="influencer-campaign-name"
-                    type="text"
-                    maxLength={100}
-                    value={campaignName}
-                    onChange={(event) => setCampaignName(event.target.value)}
-                    placeholder="e.g. Winter Sale 2026"
-                    required
-                />
+            {/* Campaign name and coupon prefix */}
+            <div className="discount-form-row">
+                <div className="discount-form-group">
+                    <label htmlFor="influencer-campaign-name">Campaign name *</label>
+                    <input
+                        id="influencer-campaign-name"
+                        type="text"
+                        maxLength={100}
+                        value={campaignName}
+                        onChange={(event) => setCampaignName(event.target.value)}
+                        placeholder="e.g. Winter Sale 2026"
+                        required
+                    />
+                </div>
+
+                <div className="discount-form-group">
+                    <label htmlFor="influencer-code-prefix">Coupon code prefix *</label>
+                    <input
+                        id="influencer-code-prefix"
+                        type="text"
+                        value={codePrefix}
+                        maxLength={20}
+                        onChange={(event) =>
+                            setCodePrefix(
+                                event.target.value
+                                    .replace(/[^a-zA-Z0-9]/g, "")
+                                    .toUpperCase()
+                            )
+                        }
+                        placeholder="e.g. NSK"
+                        required
+                    />
+                </div>
             </div>
 
+            {/* Discount type and value */}
+            <section className="discount-shopify-section">
+                <h4>Discount value</h4>
+                <div className="discount-form-row">
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-discount-method">Discount type *</label>
+                        <select
+                            id="influencer-discount-method"
+                            value={discountMethod}
+                            onChange={(event) => setDiscountMethod(event.target.value)}
+                        >
+                            <option value="percentage">Percentage</option>
+                            <option value="fixed">Fixed amount</option>
+                        </select>
+                    </div>
+
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-discount-value">Discount value *</label>
+                        <div className="discount-input-with-symbol">
+                            <input
+                                id="influencer-discount-value"
+                                type="number"
+                                min="0.01"
+                                max={discountMethod === "percentage" ? "100" : undefined}
+                                step="0.01"
+                                value={discountValue}
+                                onChange={(event) => setDiscountValue(event.target.value)}
+                                placeholder={discountMethod === "percentage" ? "10" : "200"}
+                                required
+                            />
+                            <span>{discountMethod === "percentage" ? "%" : "₹"}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {discountMethod === "fixed" && (
+                    <div className="discount-form-group">
+                        <label htmlFor="influencer-fixed-amount-mode">Apply fixed amount</label>
+                        <select
+                            id="influencer-fixed-amount-mode"
+                            value={fixedAmountPerItem ? "each_item" : "across_items"}
+                            onChange={(event) =>
+                                setFixedAmountPerItem(event.target.value === "each_item")
+                            }
+                        >
+                            <option value="across_items">Across all eligible items</option>
+                            <option value="each_item">To each eligible item</option>
+                        </select>
+                    </div>
+                )}
+            </section>
+
+            {/* Active influencer selection */}
             <div className="discount-form-group">
                 <label htmlFor="influencer-search">Active influencers *</label>
                 <input
@@ -579,12 +666,14 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                     onChange={(event) => setSearch(event.target.value)}
                     placeholder="Search by name or email"
                 />
+
                 <div className="discount-influencer-toolbar">
                     <span>{selectedIds.length} selected / {influencers.length} active</span>
                     <button type="button" onClick={toggleAllVisible} disabled={!filteredInfluencers.length}>
                         {allVisibleSelected ? "Clear visible" : "Select visible"}
                     </button>
                 </div>
+
                 <label className="discount-checkbox discount-select-all">
                     <input
                         type="checkbox"
@@ -602,6 +691,7 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                     />
                     Select all active influencers ({influencers.length})
                 </label>
+
                 <div className="discount-influencer-list">
                     {influencerLoading ? (
                         <p className="discount-influencer-empty">Loading active influencers...</p>
@@ -615,6 +705,7 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                             influencer.name || influencer.fullName,
                             discountValue
                         );
+
                         return (
                             <label className="discount-influencer-option" key={id}>
                                 <input
@@ -642,85 +733,18 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 </div>
             </div>
 
-            <section className="discount-shopify-section">
+            {/* <section className="discount-shopify-section">
                 <h4>Discount code</h4>
                 <p className="discount-field-help">
                     Code format: prefix + first 3 letters of the influencer name + discount value.
                     {selectedIds.length > 0 && ` ${selectedIds.length} code(s) will be created.`}
                 </p>
-                <div className="discount-form-group">
-                    <label htmlFor="influencer-code-prefix">Coupon code prefix *</label>
-                    <input
-                        id="influencer-code-prefix"
-                        type="text"
-                        value={codePrefix}
-                        maxLength={20}
-                        onChange={(event) =>
-                            setCodePrefix(
-                                event.target.value
-                                    .replace(/[^a-zA-Z0-9]/g, "")
-                                    .toUpperCase()
-                            )
-                        }
-                        placeholder="e.g. NSK"
-                        required
-                    />
-                </div>
                 {hasDuplicateCodePreviews && (
                     <div className="discount-form-feedback error" role="alert">
                         Some selected influencers have the same first three letters and would get duplicate codes.
                     </div>
                 )}
-            </section>
-
-            <section className="discount-shopify-section">
-                <h4>Discount value</h4>
-                <div className="discount-form-row">
-                    <div className="discount-form-group">
-                        <label htmlFor="influencer-discount-method">Discount type *</label>
-                        <select
-                            id="influencer-discount-method"
-                            value={discountMethod}
-                            onChange={(event) => setDiscountMethod(event.target.value)}
-                        >
-                            <option value="percentage">Percentage</option>
-                            <option value="fixed">Fixed amount</option>
-                        </select>
-                    </div>
-                    <div className="discount-form-group">
-                        <label htmlFor="influencer-discount-value">Value *</label>
-                        <div className="discount-input-with-symbol">
-                            <input
-                                id="influencer-discount-value"
-                                type="number"
-                                min="0.01"
-                                max={discountMethod === "percentage" ? "100" : undefined}
-                                step="0.01"
-                                value={discountValue}
-                                onChange={(event) => setDiscountValue(event.target.value)}
-                                placeholder={discountMethod === "percentage" ? "10" : "200"}
-                                required
-                            />
-                            <span>{discountMethod === "percentage" ? "%" : "₹"}</span>
-                        </div>
-                    </div>
-                </div>
-                {discountMethod === "fixed" && (
-                    <div className="discount-form-group">
-                        <label htmlFor="influencer-fixed-amount-mode">Apply fixed amount</label>
-                        <select
-                            id="influencer-fixed-amount-mode"
-                            value={fixedAmountPerItem ? "each_item" : "across_items"}
-                            onChange={(event) =>
-                                setFixedAmountPerItem(event.target.value === "each_item")
-                            }
-                        >
-                            <option value="across_items">Across all eligible items</option>
-                            <option value="each_item">To each eligible item</option>
-                        </select>
-                    </div>
-                )}
-            </section>
+            </section> */}
 
             <section className="discount-shopify-section">
                 <h4>Applies to</h4>
@@ -1024,6 +1048,12 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 </button>
             </div>
         </form>
+        <CampaignCouponsList
+            key={campaignRefreshKey}
+            refreshKey={campaignRefreshKey}
+            initialExpandedCampaignId={createdDiscountId}
+        />
+        </>
     );
 }
 

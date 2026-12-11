@@ -4,7 +4,11 @@ import mongoose from "mongoose";
 
 import Influencer from "../models/Influencer.js";
 import InfluencerCoupon from "../models/InfluencerCoupon.js";
-import { createDiscountService } from "../services/createDiscountService.js";
+import {
+  addDiscountRedeemCodesService,
+  createDiscountService,
+  getDiscountRedeemCodeBulkCreationService,
+} from "../services/createDiscountService.js";
 import InfluencerDiscountAssignment from "../models/InfluencerDiscountAssignment.js";
 
 // Supported Shopify discount types
@@ -217,6 +221,7 @@ export async function createInfluencerCoupon(req, res) {
   }
 }
 
+
 export async function createInfluencerCampaignCoupons(req, res) {
   try {
     const {
@@ -248,7 +253,7 @@ export async function createInfluencerCampaignCoupons(req, res) {
     const normalizedCodePrefix = normalizeCodePrefix(codePrefix);
     const value = Number(discountValue);
     const uniqueInfluencerIds = Array.isArray(influencerIds)
-      ? [...new Set(influencerIds.map((id) => String(id).trim()))]
+      ? [...new Set(influencerIds.map((id) => String(id).trim().toLowerCase()))]
       : [];
 
     if (!normalizedCampaignName || normalizedCampaignName.length > 100) {
@@ -319,7 +324,16 @@ export async function createInfluencerCampaignCoupons(req, res) {
       });
     }
 
-    const inactiveInfluencers = influencers.filter(
+    const influencerById = new Map(
+      influencers.map((influencer) => [
+        String(influencer._id).toLowerCase(),
+        influencer,
+      ])
+    );
+    const orderedInfluencers = uniqueInfluencerIds.map((id) =>
+      influencerById.get(id)
+    );
+    const inactiveInfluencers = orderedInfluencers.filter(
       (influencer) => influencer.status !== "Active"
     );
 
@@ -331,7 +345,7 @@ export async function createInfluencerCampaignCoupons(req, res) {
       });
     }
 
-    const generatedCodes = influencers.map((influencer) =>
+    const generatedCodes = orderedInfluencers.map((influencer) =>
       generateCampaignCouponCode(
         normalizedCodePrefix,
         influencer.name || influencer.fullName || "",
@@ -354,6 +368,13 @@ export async function createInfluencerCampaignCoupons(req, res) {
       return res.status(409).json({
         success: false,
         message: `Coupon code ${existingCodes[0].couponCode} already exists. Change the prefix or discount value.`,
+      });
+    }
+
+    if (generatedCodes.length > 251) {
+      return res.status(400).json({
+        success: false,
+        message: "A Shopify discount rule can contain at most 251 influencer codes in one request.",
       });
     }
 
@@ -521,52 +542,154 @@ export async function createInfluencerCampaignCoupons(req, res) {
     };
 
     const results = [];
+    let shopifyDiscount;
 
-    for (const influencer of influencers) {
-      try {
-        const coupon = await createCouponForInfluencer({
-          influencer,
-          campaignName: normalizedCampaignName,
-          codePrefix: normalizedCodePrefix,
-          discountType: "amount_off_products",
-          discountValue: value,
-          discountInput,
-        });
+    try {
+      shopifyDiscount = await createDiscountService("amount_off_products", {
+        ...discountInput,
+        title: normalizedCampaignName,
+        code: generatedCodes[0],
+      });
 
-        results.push({
+      const firstInfluencer = orderedInfluencers[0];
+      const firstCoupon = await InfluencerCoupon.create({
+        influencerId: firstInfluencer._id,
+        couponCode: generatedCodes[0],
+        campaignName: normalizedCampaignName,
+        discountType: "amount_off_products",
+        discountValue: value,
+        shopifyDiscountId: shopifyDiscount.id,
+        status: "Active",
+      });
+      results.push({
+        influencerId: String(firstInfluencer._id),
+        influencerName: firstInfluencer.name || firstInfluencer.fullName,
+        success: true,
+        coupon: firstCoupon,
+      });
+    } catch (error) {
+      console.error("Create campaign discount rule error:", error);
+      return res.status(502).json({
+        success: false,
+        message: shopifyDiscount
+          ? `Shopify discount ${shopifyDiscount.id} was created, but its first coupon could not be saved: ${error.message}`
+          : error.message || "Unable to create the Shopify discount rule.",
+        createdCoupons: [],
+        failures: orderedInfluencers.map((influencer) => ({
           influencerId: String(influencer._id),
-          influencerName: influencer.name,
-          success: true,
-          coupon,
-        });
+          influencerName: influencer.name || influencer.fullName,
+          message: error.message || "Unable to create the Shopify discount rule.",
+        })),
+      });
+    }
+
+    const failures = [];
+    if (generatedCodes.length > 1) {
+      let bulkCreationId = "";
+      let codeResults;
+      try {
+        const bulkCreation = await addDiscountRedeemCodesService(
+          shopifyDiscount.id,
+          generatedCodes.slice(1)
+        );
+        bulkCreationId = bulkCreation.id;
+
+        let completedCreation;
+        for (let attempt = 0; attempt < 30; attempt += 1) {
+          completedCreation =
+            await getDiscountRedeemCodeBulkCreationService(bulkCreationId);
+          if (completedCreation.done) break;
+          await new Promise((resolve) => setTimeout(resolve, 1000));
+        }
+
+        if (!completedCreation?.done) {
+          throw new Error(
+            `Shopify has not finished adding the additional codes. Bulk operation: ${bulkCreationId}.`
+          );
+        }
+
+        codeResults = new Map(
+          (completedCreation.codes?.nodes || []).map((item) => [
+            String(item.code || "").toUpperCase(),
+            item,
+          ])
+        );
       } catch (error) {
         console.error(
-          `Create campaign coupon error for influencer ${influencer._id}:`,
+          `Add campaign codes to Shopify discount ${shopifyDiscount.id}:`,
           error
         );
-        results.push({
-          influencerId: String(influencer._id),
-          influencerName: influencer.name,
-          success: false,
-          message: error.message || "Failed to create coupon.",
-        });
+        for (let index = 1; index < generatedCodes.length; index += 1) {
+          const influencer = orderedInfluencers[index];
+          failures.push({
+            influencerId: String(influencer._id),
+            influencerName: influencer.name || influencer.fullName,
+            message: bulkCreationId
+              ? `${error.message} Bulk operation: ${bulkCreationId}.`
+              : error.message || "Shopify could not add this code.",
+          });
+        }
+      }
+
+      if (codeResults) {
+        for (let index = 1; index < generatedCodes.length; index += 1) {
+          const influencer = orderedInfluencers[index];
+          const code = generatedCodes[index];
+          const codeResult = codeResults.get(code);
+          if (!codeResult?.discountRedeemCode || codeResult.errors?.length) {
+            failures.push({
+              influencerId: String(influencer._id),
+              influencerName: influencer.name || influencer.fullName,
+              message:
+                codeResult?.errors?.map((item) => item.message).join(", ") ||
+                "Shopify did not confirm that this code was added.",
+            });
+            continue;
+          }
+
+          try {
+            const coupon = await InfluencerCoupon.create({
+              influencerId: influencer._id,
+              couponCode: code,
+              campaignName: normalizedCampaignName,
+              discountType: "amount_off_products",
+              discountValue: value,
+              shopifyDiscountId: shopifyDiscount.id,
+              status: "Active",
+            });
+            results.push({
+              influencerId: String(influencer._id),
+              influencerName: influencer.name || influencer.fullName,
+              success: true,
+              coupon,
+            });
+          } catch (error) {
+            console.error(
+              `Save campaign coupon ${code} for influencer ${influencer._id}:`,
+              error
+            );
+            failures.push({
+              influencerId: String(influencer._id),
+              influencerName: influencer.name || influencer.fullName,
+              message: `Shopify added ${code}, but its coupon record could not be saved: ${error.message}`,
+            });
+          }
+        }
       }
     }
 
-    const createdCoupons = results
-      .filter((result) => result.success)
-      .map((result) => ({
-        ...result.coupon.toObject(),
-        influencerName: result.influencerName,
-      }));
-    const failures = results.filter((result) => !result.success);
+    const createdCoupons = results.map((result) => ({
+      ...result.coupon.toObject(),
+      influencerName: result.influencerName,
+    }));
 
     return res.status(200).json({
       success: failures.length === 0,
       message: failures.length
-        ? `${createdCoupons.length} coupon(s) created; ${failures.length} failed.`
-        : `${createdCoupons.length} unique coupon(s) created successfully.`,
-      totalSelected: influencers.length,
+        ? `${createdCoupons.length} coupon(s) were added to one Shopify discount rule; ${failures.length} code(s) need attention.`
+        : `${createdCoupons.length} unique coupon(s) were added to one Shopify discount rule.`,
+      totalSelected: orderedInfluencers.length,
+      shopifyDiscountId: shopifyDiscount.id,
       createdCoupons,
       failures,
     });

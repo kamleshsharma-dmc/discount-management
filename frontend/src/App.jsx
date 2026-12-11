@@ -71,7 +71,7 @@ function RootRedirect() {
 
 function Dashboard({ username, onLogout, onSessionExpired }) {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   // Page Matching
   const isDashboardPage = useMatch("/dashboard");
@@ -106,11 +106,13 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
   // DISCOUNT FORM STATES
   // ========================================
 
-  const [selectedDiscountType, setSelectedDiscountType] =
-    useState("");
+  const [selectedDiscountType, setSelectedDiscountType] = useState(
+    searchParams.get("discountType") || ""
+  );
 
-  const [showDiscountSelector, setShowDiscountSelector] =
-    useState(true);
+  const [showDiscountSelector, setShowDiscountSelector] = useState(
+    !searchParams.get("discountType")
+  );
 
   // ========================================
   // DISCOUNT STATES
@@ -716,6 +718,14 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
   const handleDiscountBack = () => {
     setSelectedDiscountType("");
     setShowDiscountSelector(true);
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete("discountType");
+        return next;
+      },
+      { replace: true }
+    );
   };
 
   const handleDiscountSubmit = async (payload) => {
@@ -831,6 +841,14 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
                   onContinue={(type) => {
                     setSelectedDiscountType(type);
                     setShowDiscountSelector(false);
+                    setSearchParams(
+                      (current) => {
+                        const next = new URLSearchParams(current);
+                        next.set("discountType", type);
+                        return next;
+                      },
+                      { replace: true }
+                    );
                   }}
                 />
               )}

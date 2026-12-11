@@ -22,7 +22,7 @@ router.put(
   assignInfluencerDiscounts
 );
 
-// 3. Create one coupon per selected influencer
+// 3. Create one discount rule with a code for each selected influencer
 router.post("/campaign", requireAdminSession, createInfluencerCampaignCoupons);
 
 // 4. Create one influencer coupon
