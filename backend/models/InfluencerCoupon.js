@@ -37,6 +37,11 @@ const influencerCouponSchema = new mongoose.Schema(
       default: null,
     },
 
+    campaignConfig: {
+      type: mongoose.Schema.Types.Mixed,
+      default: null,
+    },
+
     status: {
       type: String,
       enum: ["Active", "Inactive"],

@@ -6,6 +6,7 @@ import {
   createInfluencerCoupon,
   createInfluencerCampaignCoupons,
   getInfluencerCoupons,
+  getInfluencerCampaign,
   getAllInfluencerCoupons,
   getAllDiscountAssignments,
   assignInfluencerDiscounts,
@@ -24,6 +25,11 @@ router.put(
 
 // 3. Create one discount rule with a code for each selected influencer
 router.post("/campaign", requireAdminSession, createInfluencerCampaignCoupons);
+router.get(
+  "/campaign/:shopifyDiscountId",
+  requireAdminSession,
+  getInfluencerCampaign
+);
 
 // 4. Create one influencer coupon
 router.post("/", createInfluencerCoupon);

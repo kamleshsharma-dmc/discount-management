@@ -1,10 +1,12 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { ChevronDown, RefreshCw, Search } from "lucide-react";
+import { ChevronDown, Pencil, RefreshCw, Search } from "lucide-react";
 import { fetchAllInfluencerCouponsApi } from "../../services/influencerCouponApi";
 
 export default function CampaignCouponsList({
     refreshKey = 0,
     initialExpandedCampaignId = "",
+    onEditCampaign,
+    editingCampaignId = "",
 }) {
     const [coupons, setCoupons] = useState([]);
     const [loading, setLoading] = useState(true);
@@ -153,24 +155,40 @@ export default function CampaignCouponsList({
                                     <Fragment key={campaign.id}>
                                         <tr>
                                             <td>
-                                                <button
-                                                    className="discount-campaign-toggle"
-                                                    type="button"
-                                                    aria-expanded={expanded}
-                                                    aria-controls={detailsId}
-                                                    onClick={() =>
-                                                        setExpandedCampaignId(
-                                                            expanded ? "" : campaign.id
-                                                        )
-                                                    }
-                                                >
-                                                    <span>{campaign.name}</span>
-                                                    <ChevronDown
-                                                        className={expanded ? "is-expanded" : ""}
-                                                        size={16}
-                                                        aria-hidden="true"
-                                                    />
-                                                </button>
+                                                <div className="discount-campaign-row-actions">
+                                                    <button
+                                                        className="discount-campaign-toggle"
+                                                        type="button"
+                                                        aria-expanded={expanded}
+                                                        aria-controls={detailsId}
+                                                        onClick={() =>
+                                                            setExpandedCampaignId(
+                                                                expanded ? "" : campaign.id
+                                                            )
+                                                        }
+                                                    >
+                                                        <span>{campaign.name}</span>
+                                                        <ChevronDown
+                                                            className={expanded ? "is-expanded" : ""}
+                                                            size={16}
+                                                            aria-hidden="true"
+                                                        />
+                                                    </button>
+                                                    {onEditCampaign &&
+                                                        !campaign.id.startsWith("campaign:") && (
+                                                            <button
+                                                                className="discount-campaign-edit"
+                                                                type="button"
+                                                                onClick={() => onEditCampaign(campaign)}
+                                                                disabled={Boolean(editingCampaignId)}
+                                                            >
+                                                                <Pencil size={13} aria-hidden="true" />
+                                                                {editingCampaignId === campaign.id
+                                                                    ? "Loading..."
+                                                                    : ""}
+                                                            </button>
+                                                        )}
+                                                </div>
                                             </td>
                                             <td>{campaign.coupons.length}</td>
                                             <td>

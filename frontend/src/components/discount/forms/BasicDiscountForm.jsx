@@ -253,45 +253,115 @@ function MultiSelectField({
     );
 }
 
-function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
-    const [campaignName, setCampaignName] = useState("");
-    const [codePrefix, setCodePrefix] = useState("");
+function InfluencerDiscountForm({
+    onSubmit,
+    onBack,
+    loading = false,
+    editingCampaign,
+    onEditCampaign,
+    editingCampaignId = "",
+    onCancelEdit,
+}) {
+    const initialConfig = editingCampaign?.config || {};
+    const initialInfluencerIds = (editingCampaign?.coupons || []).map(
+        (coupon) => String(coupon.influencerId?._id || coupon.influencerId)
+    );
+    const [campaignName, setCampaignName] = useState(
+        initialConfig.campaignName || ""
+    );
+    const [codePrefix, setCodePrefix] = useState(initialConfig.codePrefix || "");
     const [influencers, setInfluencers] = useState([]);
-    const [selectedIds, setSelectedIds] = useState([]);
+    const [selectedIds, setSelectedIds] = useState(initialInfluencerIds);
     const [search, setSearch] = useState("");
-    const [discountMethod, setDiscountMethod] = useState("percentage");
-    const [discountValue, setDiscountValue] = useState("");
-    const [fixedAmountPerItem, setFixedAmountPerItem] = useState(false);
-    const [appliesTo, setAppliesTo] = useState("all");
-    const [purchaseType, setPurchaseType] = useState("one_time");
-    const [eligibility, setEligibility] = useState("all");
-    const [minimumRequirement, setMinimumRequirement] = useState("none");
-    const [minimumRequirementValue, setMinimumRequirementValue] = useState("");
-    const [startsAt, setStartsAt] = useState(() => localDateTimeValue(new Date()));
-    const [endsAt, setEndsAt] = useState("");
-    const [usageLimit, setUsageLimit] = useState("");
-    const [limitTotalUses, setLimitTotalUses] = useState(false);
-    const [appliesOncePerCustomer, setAppliesOncePerCustomer] = useState(false);
+    const [discountMethod, setDiscountMethod] = useState(
+        initialConfig.discountMethod || "percentage"
+    );
+    const [discountValue, setDiscountValue] = useState(
+        String(initialConfig.discountValue ?? "")
+    );
+    const [fixedAmountPerItem, setFixedAmountPerItem] = useState(
+        Boolean(initialConfig.fixedAmountPerItem)
+    );
+    const [appliesTo, setAppliesTo] = useState(initialConfig.appliesTo || "all");
+    const [purchaseType, setPurchaseType] = useState(
+        initialConfig.purchaseType || "one_time"
+    );
+    const [eligibility, setEligibility] = useState(
+        initialConfig.eligibility || "all"
+    );
+    const [minimumRequirement, setMinimumRequirement] = useState(
+        initialConfig.minimumRequirement || "none"
+    );
+    const [minimumRequirementValue, setMinimumRequirementValue] = useState(
+        initialConfig.minimumRequirementValue === null ||
+            initialConfig.minimumRequirementValue === undefined
+            ? ""
+            : String(initialConfig.minimumRequirementValue)
+    );
+    const [startsAt, setStartsAt] = useState(() =>
+        initialConfig.startsAt
+            ? localDateTimeValue(initialConfig.startsAt)
+            : localDateTimeValue(new Date())
+    );
+    const [endsAt, setEndsAt] = useState(() =>
+        initialConfig.endsAt ? localDateTimeValue(initialConfig.endsAt) : ""
+    );
+    const [usageLimit, setUsageLimit] = useState(
+        initialConfig.usageLimit === null ||
+            initialConfig.usageLimit === undefined
+            ? ""
+            : String(initialConfig.usageLimit)
+    );
+    const [limitTotalUses, setLimitTotalUses] = useState(
+        Boolean(initialConfig.limitTotalUses)
+    );
+    const [appliesOncePerCustomer, setAppliesOncePerCustomer] = useState(
+        Boolean(initialConfig.appliesOncePerCustomer)
+    );
     const [combinesWith, setCombinesWith] = useState({
-        productDiscounts: false,
-        orderDiscounts: false,
-        shippingDiscounts: false,
+        productDiscounts: Boolean(initialConfig.combinesWith?.productDiscounts),
+        orderDiscounts: Boolean(initialConfig.combinesWith?.orderDiscounts),
+        shippingDiscounts: Boolean(initialConfig.combinesWith?.shippingDiscounts),
     });
-    const [tags, setTags] = useState([]);
+    const [tags, setTags] = useState(initialConfig.tags || []);
     const [tagDraft, setTagDraft] = useState("");
     const [collectionSearch, setCollectionSearch] = useState("");
     const [productSearch, setProductSearch] = useState("");
     const [segmentSearch, setSegmentSearch] = useState("");
-    const [customerIdInput, setCustomerIdInput] = useState("");
-    const [selectedCollections, setSelectedCollections] = useState([]);
-    const [selectedProducts, setSelectedProducts] = useState([]);
-    const [selectedSegments, setSelectedSegments] = useState([]);
+    const [customerIdInput, setCustomerIdInput] = useState(
+        initialConfig.customerIdInput || ""
+    );
+    const [selectedCollections, setSelectedCollections] = useState(
+        initialConfig.selectedCollections || []
+    );
+    const [selectedProducts, setSelectedProducts] = useState(
+        initialConfig.selectedProducts || []
+    );
+    const [selectedSegments, setSelectedSegments] = useState(
+        initialConfig.selectedSegments || []
+    );
     const [influencerLoading, setInfluencerLoading] = useState(true);
     const [error, setError] = useState("");
     const [result, setResult] = useState(null);
     const [submitting, setSubmitting] = useState(false);
     const [campaignRefreshKey, setCampaignRefreshKey] = useState(0);
-    const [createdDiscountId, setCreatedDiscountId] = useState("");
+    const [createdDiscountId, setCreatedDiscountId] = useState(
+        editingCampaign?.id || ""
+    );
+    const existingCouponByInfluencerId = useMemo(
+        () =>
+            new Map(
+                (editingCampaign?.coupons || []).map((coupon) => [
+                    String(coupon.influencerId?._id || coupon.influencerId),
+                    coupon,
+                ])
+            ),
+        [editingCampaign]
+    );
+    const existingInfluencerIds = useMemo(
+        () => [...existingCouponByInfluencerId.keys()],
+        [existingCouponByInfluencerId]
+    );
 
     const collections = useShopifyOptions(
         "collections",
@@ -326,14 +396,29 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
             try {
                 const data = await fetchInfluencersApi();
                 if (!cancelled) {
-                    setInfluencers(
-                        data.filter(
-                            (influencer) =>
-                                String(influencer.status || "")
-                                    .trim()
-                                    .toLowerCase() === "active"
-                        )
+                    const activeInfluencers = data.filter(
+                        (influencer) =>
+                            String(influencer.status || "")
+                                .trim()
+                                .toLowerCase() === "active"
                     );
+                    const storedInfluencers = (editingCampaign?.coupons || [])
+                        .map((coupon) => coupon.influencerId)
+                        .filter(
+                            (influencer) =>
+                                influencer && typeof influencer === "object"
+                        );
+                    const byId = new Map(
+                        activeInfluencers.map((influencer) => [
+                            String(influencer._id || influencer.id),
+                            influencer,
+                        ])
+                    );
+                    storedInfluencers.forEach((influencer) => {
+                        const id = String(influencer._id || influencer.id);
+                        if (!byId.has(id)) byId.set(id, influencer);
+                    });
+                    setInfluencers([...byId.values()]);
                 }
             } catch (loadError) {
                 if (!cancelled) {
@@ -350,7 +435,7 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
         return () => {
             cancelled = true;
         };
-    }, []);
+    }, [editingCampaign]);
 
     const filteredInfluencers = useMemo(() => {
         const query = search.trim().toLowerCase();
@@ -368,18 +453,35 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
             ),
         [influencers, selectedIds]
     );
-    const selectedCodePreviews = useMemo(
+    const activeInfluencers = useMemo(
         () =>
-            selectedInfluencers
-                .map((influencer) =>
+            influencers.filter(
+                (influencer) =>
+                    String(influencer.status || "").trim().toLowerCase() ===
+                    "active"
+            ),
+        [influencers]
+    );
+    const selectedCodePreviews = useMemo(
+        () => selectedInfluencers
+            .map((influencer) => {
+                const influencerId = String(influencer._id || influencer.id);
+                return (
+                    existingCouponByInfluencerId.get(influencerId)?.couponCode ||
                     getInfluencerCodePreview(
                         codePrefix,
                         influencer.name || influencer.fullName,
                         discountValue
                     )
-                )
-                .filter(Boolean),
-        [selectedInfluencers, codePrefix, discountValue]
+                );
+            })
+            .filter(Boolean),
+        [
+            selectedInfluencers,
+            existingCouponByInfluencerId,
+            codePrefix,
+            discountValue,
+        ]
     );
     const hasDuplicateCodePreviews =
         new Set(selectedCodePreviews).size !== selectedCodePreviews.length;
@@ -390,8 +492,8 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
             selectedIds.includes(String(influencer._id || influencer.id))
         );
     const allActiveInfluencersSelected =
-        influencers.length > 0 &&
-        influencers.every((influencer) =>
+        activeInfluencers.length > 0 &&
+        activeInfluencers.every((influencer) =>
             selectedIds.includes(String(influencer._id || influencer.id))
         );
 
@@ -401,12 +503,17 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
         );
         setSelectedIds((current) =>
             allVisibleSelected
-                ? current.filter((id) => !visibleIds.includes(id))
+                ? current.filter(
+                    (id) =>
+                        existingCouponByInfluencerId.has(id) ||
+                        !visibleIds.includes(id)
+                )
                 : [...new Set([...current, ...visibleIds])]
         );
     }
 
     function toggleInfluencer(id) {
+        if (existingCouponByInfluencerId.has(id)) return;
         setSelectedIds((current) =>
             current.includes(id)
                 ? current.filter((selectedId) => selectedId !== id)
@@ -501,6 +608,9 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 campaignName: campaignName.trim(),
                 codePrefix: codePrefix.trim().replace(/[^a-zA-Z0-9]/g, "").toUpperCase(),
                 influencerIds: selectedIds,
+                ...(editingCampaign?.id && {
+                    editDiscountId: editingCampaign.id,
+                }),
                 discountMethod,
                 discountValue: Number(discountValue),
                 startsAt: new Date(startsAt).toISOString(),
@@ -523,9 +633,19 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 combinesWith,
                 tags,
                 fixedAmountPerItem,
+                preserveEligibility: Boolean(
+                    editingCampaign?.config?.preserveEligibility
+                ),
+                selectedCollections,
+                selectedProducts,
+                selectedSegments,
+                customerIdInput,
             });
             setResult(response);
-            if (response?.createdCoupons?.length) {
+            if (
+                response?.createdCoupons?.length ||
+                response?.updatedCoupons?.length
+            ) {
                 setCampaignRefreshKey((current) => current + 1);
                 setCreatedDiscountId(response.shopifyDiscountId || "");
             }
@@ -533,13 +653,17 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 setError(response.message || "Some influencer coupons could not be created.");
             }
         } catch (submitError) {
-            setError(submitError.message || "Unable to create influencer discount codes.");
+            setError(submitError.message || "Unable to save influencer discount codes.");
         } finally {
             setSubmitting(false);
         }
     }
 
     const isLoading = loading || submitting;
+    const resultCoupons =
+        result?.updatedCoupons?.length > 0
+            ? result.updatedCoupons
+            : result?.createdCoupons || [];
 
     return (
         <>
@@ -547,24 +671,43 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
             <div className="discount-form-header">
                 <div className="discount-type-icon"><Tag size={22} /></div>
                 <div className="discount-type-info">
-                    <h3>Amount off products</h3>
-                    <p>Create one Shopify discount rule with a unique code for each selected active influencer.</p>
+                    <h3>{editingCampaign ? "Edit influencer campaign" : "Amount off products"}</h3>
+                    <p>
+                        {editingCampaign
+                            ? "Update campaign settings and add codes for more active influencers."
+                            : "Create one Shopify discount rule with a unique code for each selected active influencer."}
+                    </p>
                 </div>
+                {editingCampaign && (
+                    <button
+                        type="button"
+                        className="discount-campaign-cancel-edit"
+                        onClick={onCancelEdit}
+                        disabled={isLoading}
+                    >
+                        Cancel edit
+                    </button>
+                )}
             </div>
 
             {error && <div className="discount-form-feedback error" role="alert">{error}</div>}
-            {result && result.createdCoupons?.length > 0 && (
+            {result && (
                 <div className="discount-form-feedback success" role="status">
-                    <strong>{result.createdCoupons.length} unique code(s) created</strong>
-                    <ul>
-                        {result.createdCoupons.map((coupon, index) => {
+                    <strong>{result.message}</strong>
+                    {resultCoupons.length > 0 && <ul>
+                        {resultCoupons.map((coupon, index) => {
+                            const couponCode = coupon.couponCode;
+                            const influencerName =
+                                coupon.influencerId?.name ||
+                                coupon.influencerName ||
+                                `Influencer ${index + 1}`;
                             return (
-                                <li key={coupon._id || coupon.couponCode}>
-                                    {coupon.influencerName || `Influencer ${index + 1}`}: <code>{coupon.couponCode}</code>
+                                <li key={coupon._id || couponCode}>
+                                    {influencerName}: <code>{couponCode}</code>
                                 </li>
                             );
                         })}
-                    </ul>
+                    </ul>}
                     {result.refreshError && <span>{result.refreshError}</span>}
                 </div>
             )}
@@ -668,7 +811,7 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                 />
 
                 <div className="discount-influencer-toolbar">
-                    <span>{selectedIds.length} selected / {influencers.length} active</span>
+                    <span>{selectedIds.length} selected / {activeInfluencers.length} active</span>
                     <button type="button" onClick={toggleAllVisible} disabled={!filteredInfluencers.length}>
                         {allVisibleSelected ? "Clear visible" : "Select visible"}
                     </button>
@@ -681,16 +824,31 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                         onChange={(event) =>
                             setSelectedIds(
                                 event.target.checked
-                                    ? influencers.map((influencer) =>
-                                          String(influencer._id || influencer.id)
-                                      )
-                                    : []
+                                    ? [...new Set([
+                                        ...existingInfluencerIds,
+                                        ...influencers
+                                            .filter(
+                                                (influencer) =>
+                                                    String(influencer.status || "")
+                                                        .toLowerCase() === "active"
+                                            )
+                                            .map((influencer) =>
+                                                String(influencer._id || influencer.id)
+                                            ),
+                                    ])]
+                                    : existingInfluencerIds
                             )
                         }
                         disabled={influencerLoading || influencers.length === 0}
                     />
-                    Select all active influencers ({influencers.length})
+                    Select all active influencers ({activeInfluencers.length})
                 </label>
+
+                {editingCampaign && (
+                    <small className="discount-field-help">
+                        Existing influencer codes stay active and keep their current text. The edited prefix applies only to newly added influencers; existing codes cannot be removed individually.
+                    </small>
+                )}
 
                 <div className="discount-influencer-list">
                     {influencerLoading ? (
@@ -705,12 +863,14 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                             influencer.name || influencer.fullName,
                             discountValue
                         );
+                        const existingCoupon = existingCouponByInfluencerId.get(id);
 
                         return (
                             <label className="discount-influencer-option" key={id}>
                                 <input
                                     type="checkbox"
                                     checked={selected}
+                                    disabled={Boolean(existingCoupon)}
                                     onChange={() => toggleInfluencer(id)}
                                 />
                                 <span>
@@ -718,9 +878,9 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                                     <small>{influencer.email || "No email available"}</small>
                                     {selected && (
                                         <small className="discount-influencer-code-preview">
-                                            Preview:{" "}
-                                            {codePreview ? (
-                                                <code>{codePreview}</code>
+                                            {existingCoupon ? "Current code: " : "Preview: "}
+                                            {existingCoupon?.couponCode || codePreview ? (
+                                                <code>{existingCoupon?.couponCode || codePreview}</code>
                                             ) : (
                                                 "Enter prefix and discount to preview"
                                             )}
@@ -813,6 +973,9 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                     <select
                         id="influencer-eligibility"
                         value={eligibility}
+                        disabled={Boolean(
+                            editingCampaign?.config?.preserveEligibility
+                        )}
                         onChange={(event) => setEligibility(event.target.value)}
                     >
                         <option value="all">All customers</option>
@@ -820,6 +983,11 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
                         <option value="customers">Specific customers</option>
                     </select>
                 </div>
+                {editingCampaign?.config?.preserveEligibility && (
+                    <small className="discount-field-help">
+                        Shopify does not expose this campaign's saved customer targeting to this app, so the existing eligibility rule will be preserved unchanged.
+                    </small>
+                )}
                 {eligibility === "segments" && (
                     <MultiSelectField
                         label="Customer segments"
@@ -1036,15 +1204,24 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
             </section>
 
             <div className="discount-form-footer">
-                <button type="button" className="discount-cancel-btn" onClick={onBack} disabled={isLoading}>
-                    Back
+                <button
+                    type="button"
+                    className="discount-cancel-btn"
+                    onClick={editingCampaign ? onCancelEdit : onBack}
+                    disabled={isLoading}
+                >
+                    {editingCampaign ? "Cancel edit" : "Back"}
                 </button>
                 <button
                     type="submit"
                     className="discount-continue-btn"
                     disabled={isLoading || influencerLoading || influencers.length === 0}
                 >
-                    {isLoading ? "Creating codes..." : `Create ${selectedIds.length || ""} discount code${selectedIds.length === 1 ? "" : "s"}`}
+                    {isLoading
+                        ? editingCampaign ? "Saving campaign..." : "Creating codes..."
+                        : editingCampaign
+                            ? "Save campaign"
+                            : `Create ${selectedIds.length || ""} discount code${selectedIds.length === 1 ? "" : "s"}`}
                 </button>
             </div>
         </form>
@@ -1052,6 +1229,8 @@ function InfluencerDiscountForm({ onSubmit, onBack, loading = false }) {
             key={campaignRefreshKey}
             refreshKey={campaignRefreshKey}
             initialExpandedCampaignId={createdDiscountId}
+            onEditCampaign={onEditCampaign}
+            editingCampaignId={editingCampaignId}
         />
         </>
     );

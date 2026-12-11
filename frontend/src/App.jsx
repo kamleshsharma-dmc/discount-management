@@ -23,7 +23,10 @@ import {
   loginAdminApi,
   logoutAdminApi,
 } from "./services/discountApi";
-import { createInfluencerCampaignCouponsApi } from "./services/influencerCouponApi";
+import {
+  createInfluencerCampaignCouponsApi,
+  fetchInfluencerCampaignApi,
+} from "./services/influencerCouponApi";
 
 // Layout and Dashboard Components
 import DiscountManagement from "./components/DiscountManagement";
@@ -113,6 +116,8 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
   const [showDiscountSelector, setShowDiscountSelector] = useState(
     !searchParams.get("discountType")
   );
+  const [editingCampaign, setEditingCampaign] = useState(null);
+  const [editingCampaignId, setEditingCampaignId] = useState("");
 
   // ========================================
   // DISCOUNT STATES
@@ -716,6 +721,7 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
   // ========================================
 
   const handleDiscountBack = () => {
+    setEditingCampaign(null);
     setSelectedDiscountType("");
     setShowDiscountSelector(true);
     setSearchParams(
@@ -727,6 +733,32 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
       { replace: true }
     );
   };
+
+  const handleEditCampaign = async (campaign) => {
+    setEditingCampaignId(campaign.id);
+    setError("");
+    try {
+      const data = await fetchInfluencerCampaignApi(campaign.id);
+      setEditingCampaign(data);
+      setSelectedDiscountType("DiscountCodeBasic");
+      setShowDiscountSelector(false);
+      setSearchParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.set("discountType", "DiscountCodeBasic");
+          return next;
+        },
+        { replace: true }
+      );
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    } catch (err) {
+      handleRequestError(err);
+    } finally {
+      setEditingCampaignId("");
+    }
+  };
+
+  const handleCancelCampaignEdit = () => setEditingCampaign(null);
 
   const handleDiscountSubmit = async (payload) => {
     if (selectedDiscountType !== "DiscountCodeBasic") {
@@ -755,12 +787,21 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
       onSubmit: handleDiscountSubmit,
       onBack: handleDiscountBack,
       loading: submitting,
+      editingCampaign,
+      onEditCampaign: handleEditCampaign,
+      editingCampaignId,
+      onCancelEdit: handleCancelCampaignEdit,
     };
 
     switch (selectedDiscountType) {
       case "DiscountCodeBasic":
       case "DiscountAutomaticBasic":
-        return <BasicDiscountForm {...commonProps} />;
+        return (
+          <BasicDiscountForm
+            key={editingCampaign?.id || "create"}
+            {...commonProps}
+          />
+        );
 
       case "DiscountCodeBxgy":
       case "DiscountAutomaticBxgy":

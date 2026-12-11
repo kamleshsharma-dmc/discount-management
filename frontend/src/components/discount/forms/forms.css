@@ -39,6 +39,23 @@
   grid-column: 1 / -1;
 }
 
+.discount-campaign-cancel-edit {
+  margin-left: auto;
+  border: 1px solid var(--admin-border-strong, #dfe3eb);
+  border-radius: 8px;
+  padding: 7px 10px;
+  color: var(--admin-text-secondary, #55566b);
+  background: var(--admin-surface, #fff);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.discount-campaign-cancel-edit:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
 .influencer-discount-form > .discount-shopify-section > .discount-checkbox {
   align-self: start;
 }
@@ -202,6 +219,34 @@
   cursor: pointer;
 }
 
+.discount-campaign-row-actions {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.discount-campaign-edit {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--admin-border-strong, #dfe3eb);
+  border-radius: 6px;
+  padding: 4px 7px;
+  color: var(--admin-text-secondary, #55566b);
+  background: var(--admin-surface, #fff);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.discount-campaign-edit:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
 .discount-campaign-toggle span {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -276,6 +321,12 @@
   background: #141519;
 }
 
+.dashboard-shell.theme-dark .discount-campaign-cancel-edit {
+  border-color: #303138;
+  color: #e0e1e5;
+  background: #141519;
+}
+
 .dashboard-shell.theme-dark .discount-campaign-search {
   border-color: #303138;
 }
@@ -309,6 +360,12 @@
 
 .dashboard-shell.theme-dark .discount-campaign-toggle {
   color: #9ab8ff;
+}
+
+.dashboard-shell.theme-dark .discount-campaign-edit {
+  border-color: #303138;
+  color: #e0e1e5;
+  background: #141519;
 }
 
 .dashboard-shell.theme-dark .discount-campaign-detail-cell {

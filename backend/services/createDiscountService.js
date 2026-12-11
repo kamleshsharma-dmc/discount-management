@@ -128,6 +128,131 @@ export async function createDiscountService(discountType, input) {
   };
 }
 
+export async function updateBasicDiscountService(discountId, input) {
+  const mutation = `
+    mutation UpdateBasicDiscount($id: ID!, $basicCodeDiscount: DiscountCodeBasicInput!) {
+      discountCodeBasicUpdate(id: $id, basicCodeDiscount: $basicCodeDiscount) {
+        codeDiscountNode {
+          id
+        }
+        userErrors {
+          field
+          message
+        }
+      }
+    }
+  `;
+  const data = await shopifyGraphqlRequest(mutation, {
+    id: discountId,
+    basicCodeDiscount: input,
+  });
+  const result = data?.discountCodeBasicUpdate;
+
+  if (result?.userErrors?.length) {
+    throw new Error(
+      result.userErrors.map((error) => error.message).join(", ")
+    );
+  }
+  if (!result?.codeDiscountNode?.id) {
+    throw new Error("Shopify did not return the updated discount.");
+  }
+
+  return { id: result.codeDiscountNode.id };
+}
+
+export async function getBasicDiscountConfigurationService(discountId) {
+  const query = `
+    query GetBasicDiscountConfiguration($id: ID!) {
+      discountNode(id: $id) {
+        id
+        discount {
+          __typename
+          ... on DiscountCodeBasic {
+            title
+            startsAt
+            endsAt
+            usageLimit
+            appliesOncePerCustomer
+            tags
+            combinesWith {
+              productDiscounts
+              orderDiscounts
+              shippingDiscounts
+            }
+            minimumRequirement {
+              __typename
+              ... on DiscountMinimumQuantity {
+                greaterThanOrEqualToQuantity
+              }
+              ... on DiscountMinimumSubtotal {
+                greaterThanOrEqualToSubtotal {
+                  amount
+                }
+              }
+            }
+            customerGets {
+              appliesOnOneTimePurchase
+              appliesOnSubscription
+              value {
+                __typename
+                ... on DiscountPercentage {
+                  percentage
+                }
+                ... on DiscountAmount {
+                  amount {
+                    amount
+                  }
+                  appliesOnEachItem
+                }
+              }
+              items {
+                __typename
+                ... on AllDiscountItems {
+                  allItems
+                }
+                ... on DiscountCollections {
+                  collections(first: 250) {
+                    nodes {
+                      id
+                      title
+                    }
+                    pageInfo {
+                      hasNextPage
+                    }
+                  }
+                }
+                ... on DiscountProducts {
+                  products(first: 250) {
+                    nodes {
+                      id
+                      title
+                      featuredImage {
+                        url
+                      }
+                    }
+                    pageInfo {
+                      hasNextPage
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+  const data = await shopifyGraphqlRequest(query, { id: discountId });
+  const discountNode = data?.discountNode;
+  const discount = discountNode?.discount;
+
+  if (!discountNode || !discount || discount.__typename !== "DiscountCodeBasic") {
+    throw new Error("Shopify could not find this basic discount campaign.");
+  }
+
+  return discount;
+}
+
 export async function addDiscountRedeemCodesService(discountId, codes) {
   const mutation = `
     mutation AddDiscountRedeemCodes($discountId: ID!, $codes: [DiscountRedeemCodeInput!]!) {

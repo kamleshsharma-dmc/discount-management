@@ -89,6 +89,14 @@ export async function createInfluencerCampaignCouponsApi(payload) {
     });
 }
 
+export async function fetchInfluencerCampaignApi(shopifyDiscountId) {
+    const data = await request(
+        `influencer-coupons/campaign/${encodeURIComponent(shopifyDiscountId)}`
+    );
+
+    return data.campaign;
+}
+
 
 // GET ALL INFLUENCERS
 export async function fetchInfluencersApi() {
