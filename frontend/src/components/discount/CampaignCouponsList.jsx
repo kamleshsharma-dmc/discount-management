@@ -93,6 +93,7 @@ export default function CampaignCouponsList({
         );
     }, [campaigns, search]);
 
+    console.log("CampaignCouponsList: campaigns", campaigns);
     return (
         <section className="discount-campaigns" aria-labelledby="discount-campaigns-title">
             <div className="discount-campaigns-header">
