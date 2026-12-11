@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchInfluencerCouponsApi } from "../../services/influencerCouponApi";
 import FeedbackMessage from "../common/FeedbackMessage";
+import "./InfluencerList.css";
 
 const getInfluencerId = (influencer) => {
     const id = influencer?._id || influencer?.id || "";
@@ -187,7 +188,7 @@ export default function InfluencerDetails({ influencer, onBack }) {
                                         <td>{index + 1}</td>
 
                                         <td>
-                                            <strong className="influencer-coupon-code">
+                                            <strong className="coupon-code">
                                                 {coupon.couponCode || "-"}
                                             </strong>
                                         </td>

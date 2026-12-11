@@ -382,7 +382,7 @@ export default function InfluencerList() {
                                                 type="button"
                                                 className="influencer-name-link"
                                                 onClick={() =>
-                                                    handleViewCoupons(influencer)
+                                                    setSelectedInfluencer(influencer)
                                                 }
                                                 title={`View ${influencer.couponCount ?? 0} coupons`}
                                             >

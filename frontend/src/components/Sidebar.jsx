@@ -29,7 +29,7 @@ const navigationItems = [
     icon: <UserStar size={18} />,
     children: [
       { to: "/influencer", icon: <List size={15} />, label: "List" },
-      { to: "/influencer-coupons", icon: <Tags size={15} />, label: "Coupons" },
+      // { to: "/influencer-coupons", icon: <Tags size={15} />, label: "Coupons" },
       {
         to: "/influencer-report",
         icon: <ChartColumnIncreasing size={15} />,
