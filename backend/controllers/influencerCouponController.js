@@ -11,7 +11,9 @@ import {
   getBasicDiscountConfigurationService,
   getDiscountRedeemCodeBulkCreationService,
   updateBasicDiscountService,
+   getDiscountCodeUsageService, // new
 } from "../services/createDiscountService.js";
+
 import InfluencerDiscountAssignment from "../models/InfluencerDiscountAssignment.js";
 
 // Supported Shopify discount types
@@ -1301,35 +1303,36 @@ export async function getInfluencerCoupons(req, res) {
 }
 
 // Get all influencer coupons
+// Get all influencer coupons
 export async function getAllInfluencerCoupons(req, res) {
   try {
     const coupons = await InfluencerCoupon.find()
       .populate("influencerId", "name email contactNumber")
       .sort({ createdAt: -1 });
-    const couponCodes = [
-      ...new Set(
-        coupons.map((coupon) => String(coupon.couponCode || "").toUpperCase())
-      ),
+
+    // Ek campaign = ek Shopify discount, to har discount ke liye ek call
+    const discountIds = [
+      ...new Set(coupons.map((c) => c.shopifyDiscountId).filter(Boolean)),
     ];
-    const usageCounts = couponCodes.length
-      ? await InfluencerOrder.aggregate([
-          { $match: { couponCode: { $in: couponCodes } } },
-          {
-            $group: {
-              _id: { $toUpper: "$couponCode" },
-              usedCount: { $sum: 1 },
-            },
-          },
-        ])
-      : [];
-    const usageCountByCode = new Map(
-      usageCounts.map((usage) => [usage._id, usage.usedCount])
+
+    const usageByCode = new Map();
+    await Promise.all(
+      discountIds.map(async (discountId) => {
+        try {
+          const usage = await getDiscountCodeUsageService(discountId);
+          usage.codes.forEach((item) =>
+            usageByCode.set(item.code, item.usedCount)
+          );
+        } catch (error) {
+          console.error(`Usage fetch failed for ${discountId}:`, error.message);
+        }
+      })
     );
+
     const couponsWithUsage = coupons.map((coupon) => ({
       ...coupon.toObject(),
       usedCount:
-        usageCountByCode.get(String(coupon.couponCode || "").toUpperCase()) ||
-        0,
+        usageByCode.get(String(coupon.couponCode || "").toUpperCase()) ?? 0,
     }));
 
     return res.status(200).json({
@@ -1337,10 +1340,8 @@ export async function getAllInfluencerCoupons(req, res) {
       total: coupons.length,
       coupons: couponsWithUsage,
     });
-
   } catch (error) {
     console.error("Get All Influencer Coupons Error:", error);
-
     return res.status(500).json({
       success: false,
       message: error.message || "Failed to fetch coupons.",

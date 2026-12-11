@@ -324,3 +324,41 @@ export async function getDiscountRedeemCodeBulkCreationService(bulkCreationId) {
 
   return creation;
 }
+
+
+export async function getDiscountCodeUsageService(discountId) {
+  const query = `
+    query GetDiscountCodeUsage($id: ID!) {
+      codeDiscountNode(id: $id) {
+        id
+        codeDiscount {
+          __typename
+          ... on DiscountCodeBasic {
+            asyncUsageCount
+            codes(first: 250) {
+              nodes {
+                code
+                asyncUsageCount
+              }
+            }
+          }
+        }
+      }
+    }
+  `;
+
+  const data = await shopifyGraphqlRequest(query, { id: discountId });
+  const discount = data?.codeDiscountNode?.codeDiscount;
+
+  if (!discount || discount.__typename !== "DiscountCodeBasic") {
+    return { total: 0, codes: [] };
+  }
+
+  return {
+    total: discount.asyncUsageCount ?? 0,
+    codes: (discount.codes?.nodes || []).map((item) => ({
+      code: String(item.code || "").toUpperCase(),
+      usedCount: item.asyncUsageCount ?? 0,
+    })),
+  };
+}
