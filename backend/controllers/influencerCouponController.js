@@ -4,6 +4,7 @@ import mongoose from "mongoose";
 
 import Influencer from "../models/Influencer.js";
 import InfluencerCoupon from "../models/InfluencerCoupon.js";
+import InfluencerOrder from "../models/InfluencerOrder.js";
 import {
   addDiscountRedeemCodesService,
   createDiscountService,
@@ -1305,11 +1306,36 @@ export async function getAllInfluencerCoupons(req, res) {
     const coupons = await InfluencerCoupon.find()
       .populate("influencerId", "name email contactNumber")
       .sort({ createdAt: -1 });
+    const couponCodes = [
+      ...new Set(
+        coupons.map((coupon) => String(coupon.couponCode || "").toUpperCase())
+      ),
+    ];
+    const usageCounts = couponCodes.length
+      ? await InfluencerOrder.aggregate([
+          { $match: { couponCode: { $in: couponCodes } } },
+          {
+            $group: {
+              _id: { $toUpper: "$couponCode" },
+              usedCount: { $sum: 1 },
+            },
+          },
+        ])
+      : [];
+    const usageCountByCode = new Map(
+      usageCounts.map((usage) => [usage._id, usage.usedCount])
+    );
+    const couponsWithUsage = coupons.map((coupon) => ({
+      ...coupon.toObject(),
+      usedCount:
+        usageCountByCode.get(String(coupon.couponCode || "").toUpperCase()) ||
+        0,
+    }));
 
     return res.status(200).json({
       success: true,
       total: coupons.length,
-      coupons,
+      coupons: couponsWithUsage,
     });
 
   } catch (error) {

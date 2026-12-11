@@ -209,6 +209,7 @@ export default function CampaignCouponsList({
                                                         <tr>
                                                             <th scope="col">Influencer</th>
                                                             <th scope="col">Coupon code</th>
+                                                            <th scope="col">Used</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
@@ -229,6 +230,7 @@ export default function CampaignCouponsList({
                                                                         {coupon.couponCode}
                                                                     </code>
                                                                 </td>
+                                                                <td>{coupon.usedCount ?? 0}</td>
                                                             </tr>
                                                         ))}
                                                     </tbody>

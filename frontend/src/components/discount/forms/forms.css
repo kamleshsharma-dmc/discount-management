@@ -276,11 +276,20 @@
 }
 
 .discount-coupon-table th:first-child {
-  width: 42%;
+  width: 36%;
+}
+
+.discount-coupon-table th:nth-child(2) {
+  width: 48%;
 }
 
 .discount-coupon-table th:last-child {
-  width: 58%;
+  width: 16%;
+  text-align: right;
+}
+
+.discount-coupon-table td:last-child {
+  text-align: right;
 }
 
 .discount-coupon-table td code {

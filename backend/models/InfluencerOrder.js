@@ -40,6 +40,7 @@ const influencerOrderSchema = new mongoose.Schema(
             required: true,
             uppercase: true,
             trim: true,
+            index: true,
         },
 
         orderStatus: {
