@@ -7,6 +7,7 @@
     { "source": "/discounts-create/form", "destination": "/index.html" },
     { "source": "/influencer", "destination": "/index.html" },
     { "source": "/influencer-coupons", "destination": "/index.html" },
-    { "source": "/influencer-report", "destination": "/index.html" }
+    { "source": "/influencer-report", "destination": "/index.html" },
+    { "source": "/campaigns", "destination": "/index.html" }
   ]
 }
