@@ -91,6 +91,7 @@ function createInitialFormData() {
 SHOPIFY OPTIONS
 ===================================== */
 
+
 function useShopifyOptions(resource, enabled, search = "") {
     const [items, setItems] = useState([]);
     const [pageInfo, setPageInfo] = useState({
@@ -99,11 +100,13 @@ function useShopifyOptions(resource, enabled, search = "") {
     });
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [hasSearched, setHasSearched] = useState(false);
 
     const requestIdRef = useRef(0);
 
     useEffect(() => {
         const requestId = ++requestIdRef.current;
+        let cancelled = false;
 
         if (!enabled) {
             setItems([]);
@@ -113,6 +116,7 @@ function useShopifyOptions(resource, enabled, search = "") {
             });
             setLoading(false);
             setError("");
+            setHasSearched(false);
             return;
         }
 
@@ -133,14 +137,7 @@ function useShopifyOptions(resource, enabled, search = "") {
                             collection.title || ""
                         ).toLowerCase();
 
-                        const subtitle = `${collection.productsCount || 0} products`
-                            .toLowerCase();
-
-                        return (
-                            !query ||
-                            title.includes(query) ||
-                            subtitle.includes(query)
-                        );
+                        return !query || title.includes(query);
                     });
 
                     result = {
@@ -158,35 +155,50 @@ function useShopifyOptions(resource, enabled, search = "") {
                 } else {
                     result = await fetchDiscountFormOptionsApi(
                         resource,
-                        { search: search.trim() }
+                        {
+                            search: search.trim(),
+                        }
                     );
                 }
 
-                if (requestId !== requestIdRef.current) return;
+                if (cancelled || requestId !== requestIdRef.current) {
+                    return;
+                }
 
-                setItems(result.options || []);
+                const options = Array.isArray(result?.options)
+                    ? result.options
+                    : [];
+
+                setItems(options);
 
                 setPageInfo(
-                    result.pageInfo || {
+                    result?.pageInfo || {
                         hasNextPage: false,
                         endCursor: null,
                     }
                 );
+
+                setHasSearched(true);
             } catch (err) {
-                if (requestId !== requestIdRef.current) return;
+                if (cancelled || requestId !== requestIdRef.current) {
+                    return;
+                }
 
                 setError(
                     err.message || "Unable to load Shopify options."
                 );
+
                 setItems([]);
+                setHasSearched(true);
             } finally {
-                if (requestId === requestIdRef.current) {
+                if (!cancelled && requestId === requestIdRef.current) {
                     setLoading(false);
                 }
             }
-        }, resource === "products" ? 300 : 0);
+        }, resource === "products" ? 500 : 0);
 
         return () => {
+            cancelled = true;
             window.clearTimeout(timer);
         };
     }, [resource, enabled, search]);
@@ -217,20 +229,25 @@ function useShopifyOptions(resource, enabled, search = "") {
 
             if (requestId !== requestIdRef.current) return;
 
+            const newOptions = Array.isArray(result?.options)
+                ? result.options
+                : [];
+
             setItems((current) => {
                 const existingIds = new Set(
                     current.map((item) => item.id)
                 );
 
-                const newItems = (result.options || []).filter(
-                    (item) => !existingIds.has(item.id)
-                );
-
-                return [...current, ...newItems];
+                return [
+                    ...current,
+                    ...newOptions.filter(
+                        (item) => !existingIds.has(item.id)
+                    ),
+                ];
             });
 
             setPageInfo(
-                result.pageInfo || {
+                result?.pageInfo || {
                     hasNextPage: false,
                     endCursor: null,
                 }
@@ -253,9 +270,11 @@ function useShopifyOptions(resource, enabled, search = "") {
         pageInfo,
         loading,
         error,
+        hasSearched,
         loadMore,
     };
 }
+
 
 /* =====================================
 SHOPIFY MULTI SELECT
@@ -272,6 +291,7 @@ function MultiSelectField({
     error,
     pageInfo,
     onLoadMore,
+    hasSearched,
 }) {
     const visibleItems = items;
     const selectedIds = new Set(
@@ -346,11 +366,15 @@ function MultiSelectField({
                     )}
 
                     <div className="discount-influencer-list">
-                        {loading && !items.length ? (
-                            <p>Searching...</p>
-                        ) : visibleItems.length === 0 ? (
-                            <p>No matching results found.</p>
-                        ) : (
+                       {loading ? (
+    <p>Searching products...</p>
+) : visibleItems.length === 0 ? (
+    <p>
+        {hasSearched
+            ? "No matching results found."
+            : "Start typing to search."}
+    </p>
+) : (
                             visibleItems.map((item) => (
                                 <label
                                     key={item.id}

@@ -80,17 +80,26 @@ async function shopifyGraphql(query, variables) {
   return result.data;
 }
 
-export async function fetchDiscountFormOptions(resource, search = "", after = null) {
+
+export async function fetchDiscountFormOptions(
+  resource,
+  search = "",
+  after = null
+) {
   const query = optionQueries[resource];
+
   if (!query) {
     throw new Error("Unsupported discount form option.");
   }
 
   let shopifySearch = null;
+
   if (resource === "products") {
     const term = escapeSearchTerm(search);
+
+    // Search active products using Shopify's general search.
     shopifySearch = term
-      ? `status:active title:"${term}"`
+      ? `status:active ${term}`
       : "status:active";
   }
 
@@ -99,8 +108,10 @@ export async function fetchDiscountFormOptions(resource, search = "", after = nu
     after,
     query: shopifySearch,
   });
+
   const connectionName =
     resource === "customerSegments" ? "segments" : resource;
+
   const connection = data?.[connectionName];
 
   if (!connection) {
@@ -129,3 +140,4 @@ export async function fetchDiscountFormOptions(resource, search = "", after = nu
     pageInfo: connection.pageInfo,
   };
 }
+
