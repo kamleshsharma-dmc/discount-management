@@ -1,28 +1,97 @@
-import { useEffect, useState } from "react";
-import { Tag, Zap, Info, Sparkles } from "lucide-react";
+import { useEffect, useMemo, useState, useRef } from "react";
+import { Tag, Zap, Info, Users, Check } from "lucide-react";
+import Swal from "sweetalert2";
+
+import { fetchInfluencersApi } from "../../../services/influencerApi";
 import { fetchCollectionsApi } from "../../../services/collectionApi";
 import { fetchDiscountFormOptionsApi } from "../../../services/discountApi";
+
 import "./forms.css";
+
+/* =====================================
+HELPERS
+===================================== */
 
 function localDateTimeValue(date) {
     const localDate = new Date(date);
-    localDate.setMinutes(localDate.getMinutes() - localDate.getTimezoneOffset());
+    localDate.setMinutes(
+        localDate.getMinutes() - localDate.getTimezoneOffset()
+    );
     return localDate.toISOString().slice(0, 16);
 }
 
-function generateRandomDiscountCode(length = 8) {
-    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    let result = "";
-    for (let i = 0; i < length; i += 1) {
-        result += chars.charAt(Math.floor(Math.random() * chars.length));
-    }
-    return result;
+function getInfluencerCode(prefix, name, value) {
+    const cleanPrefix = String(prefix || "")
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .toUpperCase();
+
+    const influencerPart =
+        String(name || "")
+            .normalize("NFKD")
+            .replace(/[\u0300-\u036f]/g, "")
+            .replace(/[^a-zA-Z]/g, "")
+            .toUpperCase()
+            .slice(0, 3) || "INF";
+
+    const discountPart = String(value || "100")
+        .replace(".", "P")
+        .replace(/[^a-zA-Z0-9]/g, "")
+        .toUpperCase();
+
+    return `${cleanPrefix}${influencerPart}${discountPart}`;
 }
 
-function useShopifyOptions(resource, enabled, search = "") {
-    const trimmedSearch = search.trim();
-    const shouldFetch = enabled && trimmedSearch.length > 0;
+function getInfluencerId(influencer) {
+    return String(influencer._id || influencer.id);
+}
 
+function createInitialFormData() {
+    return {
+        title: "",
+        code: "",
+
+        buysRequirementType: "quantity",
+        buysQuantity: "1",
+        buysAmount: "",
+        buysItemsSource: "products",
+        purchaseType: "one_time",
+        buysSearch: "",
+        buysSelectedItems: [],
+
+        getsQuantity: "1",
+        getsItemsSource: "products",
+        getsSearch: "",
+        getsSelectedItems: [],
+
+        discountedValueType: "free",
+        getsPercentage: "100",
+        getsAmountOffEach: "",
+        hasMaxUsesPerOrder: false,
+        maxUsesPerOrder: "",
+
+        customerEligibility: "all",
+        limitTotalUses: false,
+        usageLimit: "",
+        oncePerCustomer: false,
+
+        combinesWithProductDiscounts: false,
+        combinesWithOrderDiscounts: false,
+        combinesWithShippingDiscounts: false,
+
+        hasEndDate: false,
+        endsAt: "",
+
+        allowFeaturedOnChannels: false,
+        tagsInput: "",
+        tags: [],
+    };
+}
+
+/* =====================================
+SHOPIFY OPTIONS
+===================================== */
+
+function useShopifyOptions(resource, enabled, search = "") {
     const [items, setItems] = useState([]);
     const [pageInfo, setPageInfo] = useState({
         hasNextPage: false,
@@ -31,30 +100,49 @@ function useShopifyOptions(resource, enabled, search = "") {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
+    const requestIdRef = useRef(0);
+
     useEffect(() => {
-        if (!shouldFetch) {
+        const requestId = ++requestIdRef.current;
+
+        if (!enabled) {
             setItems([]);
-            setPageInfo({ hasNextPage: false, endCursor: null });
+            setPageInfo({
+                hasNextPage: false,
+                endCursor: null,
+            });
             setLoading(false);
             setError("");
-            return undefined;
+            return;
         }
 
-        let cancelled = false;
         const timer = window.setTimeout(async () => {
             setLoading(true);
             setError("");
 
             try {
                 let result;
+
                 if (resource === "collections") {
                     const collections = await fetchCollectionsApi();
-                    const query = trimmedSearch.toLowerCase();
+
+                    const query = search.trim().toLowerCase();
+
                     const filtered = collections.filter((collection) => {
-                        const title = String(collection.title || "").toLowerCase();
-                        const subtitle = `${collection.productsCount || 0} products`.toLowerCase();
-                        return title.includes(query) || subtitle.includes(query);
+                        const title = String(
+                            collection.title || ""
+                        ).toLowerCase();
+
+                        const subtitle = `${collection.productsCount || 0} products`
+                            .toLowerCase();
+
+                        return (
+                            !query ||
+                            title.includes(query) ||
+                            subtitle.includes(query)
+                        );
                     });
+
                     result = {
                         options: filtered.map((collection) => ({
                             id: collection.id,
@@ -62,68 +150,119 @@ function useShopifyOptions(resource, enabled, search = "") {
                             subtitle: `${collection.productsCount || 0} products`,
                             image: collection.image || null,
                         })),
-                        pageInfo: { hasNextPage: false, endCursor: null },
-                    };
-                } else {
-                    result = await fetchDiscountFormOptionsApi(resource, {
-                        search: trimmedSearch,
-                    });
-                }
-
-                if (!cancelled) {
-                    setItems(result.options || []);
-                    setPageInfo(
-                        result.pageInfo || {
+                        pageInfo: {
                             hasNextPage: false,
                             endCursor: null,
-                        }
+                        },
+                    };
+                } else {
+                    result = await fetchDiscountFormOptionsApi(
+                        resource,
+                        { search: search.trim() }
                     );
                 }
-            } catch (loadError) {
-                if (!cancelled) {
-                    setError(loadError.message || "Unable to load Shopify options.");
-                }
+
+                if (requestId !== requestIdRef.current) return;
+
+                setItems(result.options || []);
+
+                setPageInfo(
+                    result.pageInfo || {
+                        hasNextPage: false,
+                        endCursor: null,
+                    }
+                );
+            } catch (err) {
+                if (requestId !== requestIdRef.current) return;
+
+                setError(
+                    err.message || "Unable to load Shopify options."
+                );
+                setItems([]);
             } finally {
-                if (!cancelled) setLoading(false);
+                if (requestId === requestIdRef.current) {
+                    setLoading(false);
+                }
             }
-        }, 300);
+        }, resource === "products" ? 300 : 0);
 
         return () => {
-            cancelled = true;
             window.clearTimeout(timer);
         };
-    }, [resource, shouldFetch, trimmedSearch]);
+    }, [resource, enabled, search]);
 
     async function loadMore() {
-        if (!pageInfo.hasNextPage || !pageInfo.endCursor || loading) return;
+        if (
+            !enabled ||
+            !pageInfo.hasNextPage ||
+            !pageInfo.endCursor ||
+            loading
+        ) {
+            return;
+        }
+
+        const requestId = requestIdRef.current;
 
         setLoading(true);
         setError("");
+
         try {
-            const result = await fetchDiscountFormOptionsApi(resource, {
-                search: trimmedSearch,
-                after: pageInfo.endCursor,
+            const result = await fetchDiscountFormOptionsApi(
+                resource,
+                {
+                    search: search.trim(),
+                    after: pageInfo.endCursor,
+                }
+            );
+
+            if (requestId !== requestIdRef.current) return;
+
+            setItems((current) => {
+                const existingIds = new Set(
+                    current.map((item) => item.id)
+                );
+
+                const newItems = (result.options || []).filter(
+                    (item) => !existingIds.has(item.id)
+                );
+
+                return [...current, ...newItems];
             });
-            setItems((current) => [...current, ...(result.options || [])]);
+
             setPageInfo(
                 result.pageInfo || {
                     hasNextPage: false,
                     endCursor: null,
                 }
             );
-        } catch (loadError) {
-            setError(loadError.message || "Unable to load more Shopify options.");
+        } catch (err) {
+            if (requestId === requestIdRef.current) {
+                setError(
+                    err.message || "Unable to load more Shopify options."
+                );
+            }
         } finally {
-            setLoading(false);
+            if (requestId === requestIdRef.current) {
+                setLoading(false);
+            }
         }
     }
 
-    return { items, pageInfo, loading, error, loadMore, hasQuery: trimmedSearch.length > 0 };
+    return {
+        items,
+        pageInfo,
+        loading,
+        error,
+        loadMore,
+    };
 }
+
+/* =====================================
+SHOPIFY MULTI SELECT
+===================================== */
 
 function MultiSelectField({
     label,
-    placeholder,
     items,
     selectedItems,
     onChange,
@@ -133,104 +272,104 @@ function MultiSelectField({
     error,
     pageInfo,
     onLoadMore,
-    hasQuery,
-    required = false,
 }) {
-    const query = search.trim().toLowerCase();
-    const visibleItems = hasQuery
-        ? items.filter(
-              (item) =>
-                  !query ||
-                  item.title.toLowerCase().includes(query) ||
-                  (item.subtitle && item.subtitle.toLowerCase().includes(query))
-          )
-        : [];
+    const visibleItems = items;
+    const selectedIds = new Set(
+        selectedItems.map((item) => item.id)
+    );
 
-    const selectedIds = new Set(selectedItems.map((item) => item.id));
-    const allVisibleSelected =
+    const allSelected =
         visibleItems.length > 0 &&
         visibleItems.every((item) => selectedIds.has(item.id));
 
-    function toggleAllVisible() {
+    function toggleAll() {
         onChange(
-            allVisibleSelected
+            allSelected
                 ? selectedItems.filter(
-                      (item) => !visibleItems.some((visible) => visible.id === item.id)
-                  )
+                    (item) =>
+                        !visibleItems.some(
+                            (visible) => visible.id === item.id
+                        )
+                )
                 : [
-                      ...selectedItems,
-                      ...visibleItems.filter((item) => !selectedIds.has(item.id)),
-                  ]
+                    ...selectedItems,
+                    ...visibleItems.filter(
+                        (item) => !selectedIds.has(item.id)
+                    ),
+                ]
         );
     }
 
     function toggleItem(item) {
         onChange(
             selectedIds.has(item.id)
-                ? selectedItems.filter((selected) => selected.id !== item.id)
+                ? selectedItems.filter(
+                    (selected) => selected.id !== item.id
+                )
                 : [...selectedItems, item]
         );
     }
 
     return (
         <div className="discount-form-group">
-            <label>
-                {label} {required ? "*" : ""}
-            </label>
+            <label>{label} *</label>
+
             <input
                 type="search"
                 value={search}
-                onChange={(event) => onSearch(event.target.value)}
-                placeholder={placeholder}
+                onChange={(e) => onSearch(e.target.value)}
+                placeholder={`Search ${label.toLowerCase()}`}
             />
 
-            {hasQuery && (
+            {search.trim() && (
                 <>
                     <div className="discount-influencer-toolbar">
-                        <span>{selectedItems.length} selected</span>
+                        <span>
+                            {selectedItems.length} selected
+                        </span>
+
                         <button
                             type="button"
-                            onClick={toggleAllVisible}
-                            disabled={visibleItems.length === 0}
+                            onClick={toggleAll}
+                            disabled={!visibleItems.length}
                         >
-                            {allVisibleSelected ? "Clear visible" : "Select visible"}
+                            {allSelected
+                                ? "Clear visible"
+                                : "Select visible"}
                         </button>
                     </div>
 
                     {error && (
-                        <div className="discount-form-feedback error" role="alert">
+                        <div className="discount-form-feedback error">
                             {error}
                         </div>
                     )}
 
                     <div className="discount-influencer-list">
-                        {loading && items.length === 0 ? (
-                            <p className="discount-influencer-empty">
-                                Searching Shopify options...
-                            </p>
+                        {loading && !items.length ? (
+                            <p>Searching...</p>
                         ) : visibleItems.length === 0 ? (
-                            <p className="discount-influencer-empty">
-                                No matching results found.
-                            </p>
+                            <p>No matching results found.</p>
                         ) : (
                             visibleItems.map((item) => (
                                 <label
-                                    className="discount-influencer-option"
                                     key={item.id}
+                                    className="discount-influencer-option"
                                 >
                                     <input
                                         type="checkbox"
                                         checked={selectedIds.has(item.id)}
                                         onChange={() => toggleItem(item)}
                                     />
+
                                     {item.image && (
                                         <img
                                             className="discount-option-image"
                                             src={item.image}
                                             alt=""
-                                            loading="lazy"
                                         />
                                     )}
+
                                     <span>
                                         <strong>{item.title}</strong>
                                         {item.subtitle && (
@@ -258,11 +397,13 @@ function MultiSelectField({
             {selectedItems.length > 0 && (
                 <div className="discount-selected-chips">
                     {selectedItems.map((item) => (
-                        <span className="discount-selected-chip" key={item.id}>
+                        <span
+                            key={item.id}
+                            className="discount-selected-chip"
+                        >
                             {item.title}
                             <button
                                 type="button"
-                                aria-label={`Remove ${item.title}`}
                                 onClick={() => toggleItem(item)}
                             >
                                 ×
@@ -275,72 +416,201 @@ function MultiSelectField({
     );
 }
 
+/* =====================================
+MAIN FORM
+===================================== */
+
 export default function BuyXGetYDiscountForm({
-    discountType = "DiscountCodeBxgy",
+    discountType = "DiscountAutomaticBxgy",
     onSubmit,
     onBack,
     loading = false,
+    existingCoupons = [],
 }) {
     const [method, setMethod] = useState(
-        discountType === "DiscountAutomaticBxgy" ? "automatic" : "code"
+        discountType === "DiscountCodeBxgy" ? "code" : "automatic"
     );
 
-    const [formData, setFormData] = useState({
-        title: "",
-        code: "",
+    const [influencers, setInfluencers] = useState([]);
+    const [selectedIds, setSelectedIds] = useState([]);
+    const [influencerSearch, setInfluencerSearch] = useState("");
+    const [influencerLoading, setInfluencerLoading] = useState(false);
+    const [influencerError, setInfluencerError] = useState("");
+    const [codePrefix, setCodePrefix] = useState("DMC");
+    const [submitError, setSubmitError] = useState("");
 
-        // Customer buys
-        buysRequirementType: "quantity", // "quantity" | "amount"
-        buysQuantity: "1",
-        buysAmount: "",
-        buysItemsSource: "products", // "products" | "collections"
-        purchaseType: "one_time", // "one_time" | "subscription" | "both"
-        buysSearch: "",
-        buysSelectedItems: [],
+    const [formData, setFormData] = useState(() => createInitialFormData());
 
-        // Customer gets
-        getsQuantity: "1",
-        getsItemsSource: "products", // "products" | "collections"
-        getsSearch: "",
-        getsSelectedItems: [],
-
-        // At a discounted value
-        discountedValueType: "percentage", // "percentage" | "amount" | "free"
-        getsPercentage: "100",
-        getsAmountOffEach: "",
-        hasMaxUsesPerOrder: false,
-        maxUsesPerOrder: "",
-
-        // Eligibility & Usage limits
-        customerEligibility: "all",
-        limitTotalUses: false,
-        usageLimit: "",
-        oncePerCustomer: false,
-
-        // Combinations
-        combinesWithProductDiscounts: false,
-        combinesWithOrderDiscounts: false,
-        combinesWithShippingDiscounts: false,
-
-        // Schedule
-        hasEndDate: false,
-        endsAt: "",
-
-        // Sales channel access & Tags
-        allowFeaturedOnChannels: false,
-        tagsInput: "",
-        tags: [],
-    });
-
-    const [startsAt, setStartsAt] = useState(() => localDateTimeValue(new Date()));
+    const [startsAt, setStartsAt] = useState(
+        () => localDateTimeValue(new Date())
+    );
 
     const isCodeMethod = method === "code";
+    const isAutomaticMethod = method === "automatic";
+
+    function resetFormInputs() {
+        setFormData(createInitialFormData());
+        setSelectedIds([]);
+        setInfluencerSearch("");
+        setCodePrefix("DMC");
+        setStartsAt(localDateTimeValue(new Date()));
+        setSubmitError("");
+    }
+
+    function handleMethodChange(nextMethod) {
+        setMethod(nextMethod);
+        setSubmitError("");
+        if (nextMethod === "automatic") {
+            setSelectedIds([]);
+            setInfluencerSearch("");
+        }
+    }
+
+    useEffect(() => {
+        if (!isCodeMethod) return;
+
+        let cancelled = false;
+
+        async function loadInfluencers() {
+            setInfluencerLoading(true);
+            setInfluencerError("");
+
+            try {
+                const data = await fetchInfluencersApi();
+
+                if (!cancelled) {
+                    const active = (Array.isArray(data) ? data : []).filter(
+                        (item) =>
+                            String(item.status || "")
+                                .trim()
+                                .toLowerCase() === "active"
+                    );
+
+                    setInfluencers(active);
+                }
+            } catch (err) {
+                if (!cancelled) {
+                    setInfluencerError(
+                        err.message || "Unable to load influencers."
+                    );
+                }
+            } finally {
+                if (!cancelled) {
+                    setInfluencerLoading(false);
+                }
+            }
+        }
+
+        loadInfluencers();
+
+        return () => {
+            cancelled = true;
+        };
+    }, [isCodeMethod]);
+
+    const existingCouponByInfluencerId = useMemo(() => {
+        return new Map(
+            existingCoupons.map((coupon) => [
+                String(
+                    coupon.influencerId?._id ||
+                    coupon.influencerId
+                ),
+                coupon,
+            ])
+        );
+    }, [existingCoupons]);
+
+    const filteredInfluencers = useMemo(() => {
+        const query = influencerSearch.trim().toLowerCase();
+
+        return influencers.filter((item) => {
+            const name = String(
+                item.name || item.fullName || ""
+            ).toLowerCase();
+
+            const email = String(item.email || "").toLowerCase();
+
+            return (
+                !query ||
+                name.includes(query) ||
+                email.includes(query)
+            );
+        });
+    }, [influencers, influencerSearch]);
+
+    const selectedInfluencers = useMemo(() => {
+        return influencers.filter((item) =>
+            selectedIds.includes(getInfluencerId(item))
+        );
+    }, [influencers, selectedIds]);
+
+    const allVisibleSelected =
+        filteredInfluencers.length > 0 &&
+        filteredInfluencers.every((item) =>
+            selectedIds.includes(getInfluencerId(item))
+        );
+
+    function toggleInfluencer(id) {
+        if (existingCouponByInfluencerId.has(id)) return;
+
+        setSelectedIds((current) =>
+            current.includes(id)
+                ? current.filter((item) => item !== id)
+                : [...current, id]
+        );
+    }
+
+    function toggleAllInfluencers() {
+        const selectableIds = filteredInfluencers
+            .map(getInfluencerId)
+            .filter((id) => !existingCouponByInfluencerId.has(id));
+
+        setSelectedIds((current) =>
+            allVisibleSelected
+                ? current.filter(
+                    (id) => !selectableIds.includes(id)
+                )
+                : [...new Set([...current, ...selectableIds])]
+        );
+    }
+
+    const codePreviews = useMemo(() => {
+        if (!isCodeMethod) return [];
+
+        return selectedInfluencers.map((influencer) => ({
+            influencerId: getInfluencerId(influencer),
+            influencerName:
+                influencer.name || influencer.fullName || "Influencer",
+            couponCode: getInfluencerCode(
+                codePrefix,
+                influencer.name || influencer.fullName,
+                formData.discountedValueType === "percentage"
+                    ? formData.getsPercentage
+                    : formData.discountedValueType === "amount"
+                        ? formData.getsAmountOffEach
+                        : "FREE"
+            ),
+        }));
+    }, [
+        isCodeMethod,
+        selectedInfluencers,
+        codePrefix,
+        formData.discountedValueType,
+        formData.getsPercentage,
+        formData.getsAmountOffEach,
+    ]);
+
+    const hasDuplicateCodes =
+        isCodeMethod &&
+        new Set(codePreviews.map((item) => item.couponCode)).size !==
+        codePreviews.length;
 
     const buysCollections = useShopifyOptions(
         "collections",
         formData.buysItemsSource === "collections",
         formData.buysSearch
     );
+
     const buysProducts = useShopifyOptions(
         "products",
         formData.buysItemsSource === "products",
@@ -352,6 +622,7 @@ export default function BuyXGetYDiscountForm({
         formData.getsItemsSource === "collections",
         formData.getsSearch
     );
+
     const getsProducts = useShopifyOptions(
         "products",
         formData.getsItemsSource === "products",
@@ -364,137 +635,234 @@ export default function BuyXGetYDiscountForm({
         setFormData((prev) => ({
             ...prev,
             [name]: type === "checkbox" ? checked : value,
+
             ...(name === "buysItemsSource"
-                ? { buysSelectedItems: [], buysSearch: "" }
-                : null),
+                ? {
+                    buysSelectedItems: [],
+                    buysSearch: "",
+                }
+                : {}),
+
             ...(name === "getsItemsSource"
-                ? { getsSelectedItems: [], getsSearch: "" }
-                : null),
+                ? {
+                    getsSelectedItems: [],
+                    getsSearch: "",
+                }
+                : {}),
         }));
     };
 
-    const handleGenerateCode = () => {
-        setFormData((prev) => ({
-            ...prev,
-            code: generateRandomDiscountCode(),
-        }));
-    };
+    function commitTag() {
+        const tag = formData.tagsInput.replace(/,/g, "").trim();
 
-    const commitTag = () => {
-        const cleanTag = formData.tagsInput.replace(/,/g, "").trim();
-        if (cleanTag && !formData.tags.includes(cleanTag)) {
+        if (
+            tag &&
+            !formData.tags.some(
+                (item) => item.toLowerCase() === tag.toLowerCase()
+            )
+        ) {
             setFormData((prev) => ({
                 ...prev,
-                tags: [...prev.tags, cleanTag],
+                tags: [...prev.tags, tag],
                 tagsInput: "",
             }));
         } else {
-            setFormData((prev) => ({ ...prev, tagsInput: "" }));
+            setFormData((prev) => ({
+                ...prev,
+                tagsInput: "",
+            }));
         }
-    };
+    }
 
-    const handleTagKeyDown = (e) => {
-        if (e.key === "Enter" || e.key === ",") {
-            e.preventDefault();
-            commitTag();
-        }
-    };
-
-    const handleRemoveTag = (tagToRemove) => {
+    function removeTag(tag) {
         setFormData((prev) => ({
             ...prev,
-            tags: prev.tags.filter((t) => t !== tagToRemove),
+            tags: prev.tags.filter((item) => item !== tag),
         }));
-    };
+    }
 
-    const handleSubmit = (e) => {
+    function renderDiscountedValueSection() {
+        return (
+            <section className="discount-shopify-section">
+                <h4>At a discounted value</h4>
+
+                <div className="discount-radio-group">
+                    {[
+                        ["percentage", "Percentage"],
+                        ["amount", "Amount off each"],
+                        ["free", "Free"],
+                    ].map(([value, label]) => (
+                        <label
+                            className="discount-radio-option"
+                            key={value}
+                        >
+                            <input
+                                type="radio"
+                                name="discountedValueType"
+                                value={value}
+                                checked={formData.discountedValueType === value}
+                                onChange={handleChange}
+                            />
+                            {label}
+                        </label>
+                    ))}
+                </div>
+
+                {formData.discountedValueType === "percentage" && (
+                    <div className="discount-form-group">
+                        <label>Discount percentage *</label>
+                        <input
+                            type="number"
+                            min="0.01"
+                            max="100"
+                            step="0.01"
+                            name="getsPercentage"
+                            value={formData.getsPercentage}
+                            onChange={handleChange}
+                        />
+                    </div>
+                )}
+
+                {formData.discountedValueType === "amount" && (
+                    <div className="discount-form-group">
+                        <label>Amount off each *</label>
+                        <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            name="getsAmountOffEach"
+                            value={formData.getsAmountOffEach}
+                            onChange={handleChange}
+                        />
+                    </div>
+                )}
+
+                <label className="discount-checkbox">
+                    <input
+                        type="checkbox"
+                        name="hasMaxUsesPerOrder"
+                        checked={formData.hasMaxUsesPerOrder}
+                        onChange={handleChange}
+                    />
+                    Set a maximum number of uses per order
+                </label>
+
+                {formData.hasMaxUsesPerOrder && (
+                    <div className="discount-form-group">
+                        <label>Maximum uses per order *</label>
+                        <input
+                            type="number"
+                            min="1"
+                            name="maxUsesPerOrder"
+                            value={formData.maxUsesPerOrder}
+                            onChange={handleChange}
+                        />
+                    </div>
+                )}
+            </section>
+        );
+    }
+
+    async function handleSubmit(e) {
         e.preventDefault();
+        setSubmitError("");
 
-        if (!isCodeMethod && !formData.title.trim()) {
-            alert("Please enter discount title.");
+        if (!formData.title.trim()) {
+            setSubmitError(
+                isAutomaticMethod
+                    ? "Please enter a discount title for the automatic discount."
+                    : "Please enter campaign name."
+            );
             return;
         }
 
-        if (isCodeMethod && !formData.code.trim()) {
-            alert("Please enter discount code.");
-            return;
+        if (isCodeMethod) {
+            if (!codePrefix.trim()) {
+                setSubmitError("Enter coupon code prefix.");
+                return;
+            }
+
+            if (!selectedIds.length) {
+                setSubmitError("Select at least one active influencer.");
+                return;
+            }
+
+            if (hasDuplicateCodes) {
+                setSubmitError(
+                    "Duplicate coupon codes found. Select influencers with different first three letters."
+                );
+                return;
+            }
         }
 
         if (
             formData.buysRequirementType === "quantity" &&
-            (!formData.buysQuantity || Number(formData.buysQuantity) <= 0)
+            Number(formData.buysQuantity) <= 0
         ) {
-            alert("Please enter a valid 'Customer buys' quantity.");
+            setSubmitError("Enter a valid Customer buys quantity.");
             return;
         }
 
         if (
             formData.buysRequirementType === "amount" &&
-            (!formData.buysAmount || Number(formData.buysAmount) <= 0)
+            Number(formData.buysAmount) <= 0
         ) {
-            alert("Please enter a valid 'Customer buys' minimum purchase amount.");
+            setSubmitError("Enter a valid Customer buys amount.");
             return;
         }
 
-        if (formData.buysSelectedItems.length === 0) {
-            alert(
-                `Please select at least one ${
-                    formData.buysItemsSource === "collections"
-                        ? "collection"
-                        : "product"
-                } for Customer buys.`
-            );
+        if (!formData.buysSelectedItems.length) {
+            setSubmitError("Select at least one Customer buys product or collection.");
             return;
         }
 
-        if (!formData.getsQuantity || Number(formData.getsQuantity) <= 0) {
-            alert("Please enter a valid 'Customer gets' quantity.");
+        if (
+            !formData.getsQuantity ||
+            Number(formData.getsQuantity) <= 0
+        ) {
+            setSubmitError("Enter a valid Customer gets quantity.");
             return;
         }
 
-        if (formData.getsSelectedItems.length === 0) {
-            alert(
-                `Please select at least one ${
-                    formData.getsItemsSource === "collections"
-                        ? "collection"
-                        : "product"
-                } for Customer gets.`
-            );
+        if (!formData.getsSelectedItems.length) {
+            setSubmitError("Select at least one Customer gets product or collection.");
             return;
         }
 
         if (
             formData.discountedValueType === "percentage" &&
-            (!formData.getsPercentage ||
+            (
                 Number(formData.getsPercentage) <= 0 ||
-                Number(formData.getsPercentage) > 100)
+                Number(formData.getsPercentage) > 100
+            )
         ) {
-            alert("Percentage must be between 0 and 100.");
+            setSubmitError("Percentage must be between 0 and 100.");
             return;
         }
 
         if (
             formData.discountedValueType === "amount" &&
-            (!formData.getsAmountOffEach ||
-                Number(formData.getsAmountOffEach) <= 0)
+            Number(formData.getsAmountOffEach) <= 0
         ) {
-            alert("Please enter a valid amount off each item.");
+            setSubmitError("Enter a valid amount off each item.");
             return;
         }
 
         if (
             formData.hasMaxUsesPerOrder &&
-            (!formData.maxUsesPerOrder || Number(formData.maxUsesPerOrder) <= 0)
+            (!Number.isInteger(Number(formData.maxUsesPerOrder)) ||
+                Number(formData.maxUsesPerOrder) <= 0)
         ) {
-            alert("Please enter a valid maximum number of uses per order.");
+            setSubmitError("Enter a valid maximum uses per order.");
             return;
         }
 
         if (
             formData.limitTotalUses &&
-            (!formData.usageLimit || Number(formData.usageLimit) <= 0)
+            (!Number.isInteger(Number(formData.usageLimit)) ||
+                Number(formData.usageLimit) <= 0)
         ) {
-            alert("Please enter a valid total usage limit.");
+            setSubmitError("Enter a valid total usage limit.");
             return;
         }
 
@@ -503,64 +871,85 @@ export default function BuyXGetYDiscountForm({
             formData.endsAt &&
             formData.endsAt <= startsAt
         ) {
-            alert("End date must be after start date.");
+            setSubmitError("End date must be after start date.");
             return;
         }
 
-        const effectiveTitle = isCodeMethod
-            ? formData.title.trim() || formData.code.trim().toUpperCase()
-            : formData.title.trim();
-
         const payload = {
-            discountType:
-                method === "code"
-                    ? "DiscountCodeBxgy"
-                    : "DiscountAutomaticBxgy",
+            discountType: isAutomaticMethod
+                ? "DiscountAutomaticBxgy"
+                : "DiscountCodeBxgy",
+
             method,
-            title: effectiveTitle,
+
+            title: formData.title.trim(),
 
             ...(isCodeMethod && {
-                code: formData.code.trim().toUpperCase(),
-                usageLimit: formData.limitTotalUses
-                    ? Number(formData.usageLimit)
-                    : null,
-                appliesOncePerCustomer: formData.oncePerCustomer,
+                codePrefix: codePrefix.trim().toUpperCase(),
+                influencerIds: selectedIds,
+                influencerCoupons: codePreviews,
             }),
 
             customerBuys: {
                 requirementType: formData.buysRequirementType,
+
                 ...(formData.buysRequirementType === "quantity"
-                    ? { quantity: Number(formData.buysQuantity) }
-                    : { minimumPurchaseAmount: Number(formData.buysAmount) }),
+                    ? {
+                        quantity: Number(formData.buysQuantity),
+                    }
+                    : {
+                        minimumPurchaseAmount: Number(formData.buysAmount),
+                    }),
+
                 itemsSource: formData.buysItemsSource,
                 purchaseType: formData.purchaseType,
                 items: formData.buysSelectedItems,
+
                 ...(formData.buysItemsSource === "collections"
-                    ? { collectionIds: formData.buysSelectedItems.map((i) => i.id) }
-                    : { productIds: formData.buysSelectedItems.map((i) => i.id) }),
+                    ? {
+                        collectionIds: formData.buysSelectedItems.map(
+                            (item) => item.id
+                        ),
+                    }
+                    : {
+                        productIds: formData.buysSelectedItems.map(
+                            (item) => item.id
+                        ),
+                    }),
             },
 
             customerGets: {
                 quantity: Number(formData.getsQuantity),
                 itemsSource: formData.getsItemsSource,
                 items: formData.getsSelectedItems,
+
                 ...(formData.getsItemsSource === "collections"
-                    ? { collectionIds: formData.getsSelectedItems.map((i) => i.id) }
-                    : { productIds: formData.getsSelectedItems.map((i) => i.id) }),
+                    ? {
+                        collectionIds: formData.getsSelectedItems.map(
+                            (item) => item.id
+                        ),
+                    }
+                    : {
+                        productIds: formData.getsSelectedItems.map(
+                            (item) => item.id
+                        ),
+                    }),
+
                 value:
                     formData.discountedValueType === "free"
                         ? { percentage: 1 }
                         : formData.discountedValueType === "percentage"
-                          ? {
+                            ? {
                                 percentage:
                                     Number(formData.getsPercentage) / 100,
                             }
-                          : {
+                            : {
                                 discountAmount: {
                                     amount: Number(formData.getsAmountOffEach),
                                     appliesOnEachItem: true,
                                 },
                             },
+
                 maxUsesPerOrder: formData.hasMaxUsesPerOrder
                     ? Number(formData.maxUsesPerOrder)
                     : null,
@@ -570,6 +959,12 @@ export default function BuyXGetYDiscountForm({
                 customerEligibility: formData.customerEligibility,
             },
 
+            usageLimit: formData.limitTotalUses
+                ? Number(formData.usageLimit)
+                : null,
+
+            appliesOncePerCustomer: formData.oncePerCustomer,
+
             combinesWith: {
                 productDiscounts: formData.combinesWithProductDiscounts,
                 orderDiscounts: formData.combinesWithOrderDiscounts,
@@ -577,6 +972,7 @@ export default function BuyXGetYDiscountForm({
             },
 
             startsAt: new Date(startsAt).toISOString(),
+
             endsAt:
                 formData.hasEndDate && formData.endsAt
                     ? new Date(formData.endsAt).toISOString()
@@ -590,12 +986,33 @@ export default function BuyXGetYDiscountForm({
             tags: formData.tags,
         };
 
-        onSubmit?.(payload);
-    };
+        try {
+            await onSubmit?.(payload);
+
+            resetFormInputs();
+
+            await Swal.fire({
+                icon: "success",
+                title: "Success",
+                text: isCodeMethod
+                    ? "code campaign created successfully"
+                    : "discount created successfully",
+                confirmButtonText: "OK",
+            });
+        } catch (err) {
+            setSubmitError(
+                err.message || "Unable to save Buy X Get Y discount."
+            );
+        }
+    }
+
+    const isLoading = loading;
 
     return (
-        <form className="create-discount-form" onSubmit={handleSubmit}>
-            {/* Header */}
+        <form
+            className="create-discount-form"
+            onSubmit={handleSubmit}
+        >
             <div className="discount-form-header">
                 <div className="discount-type-icon">
                     {isCodeMethod ? <Tag size={22} /> : <Zap size={22} />}
@@ -611,88 +1028,226 @@ export default function BuyXGetYDiscountForm({
                 </div>
             </div>
 
-            {/* Method Toggle */}
+            {submitError && (
+                <div className="discount-form-feedback error" role="alert">
+                    {submitError}
+                </div>
+            )}
+
             <div className="discount-form-group">
                 <label>Method</label>
+
                 <div className="discount-method-toggle">
                     <button
                         type="button"
-                        className={method === "code" ? "active" : ""}
-                        onClick={() => setMethod("code")}
-                    >
-                        Discount code
-                    </button>
-                    <button
-                        type="button"
                         className={method === "automatic" ? "active" : ""}
-                        onClick={() => setMethod("automatic")}
+                        onClick={() => handleMethodChange("automatic")}
                     >
                         Automatic discount
+                    </button>
+
+                    <button
+                        type="button"
+                        className={method === "code" ? "active" : ""}
+                        onClick={() => handleMethodChange("code")}
+                    >
+                        Discount code
                     </button>
                 </div>
             </div>
 
-            {/* Discount Code / Title */}
-            {isCodeMethod ? (
-                <>
-                    <div className="discount-form-group">
-                        <div className="discount-label-row">
-                            <label>Discount code *</label>
-                            <button
-                                type="button"
-                                className="discount-link-btn"
-                                onClick={handleGenerateCode}
-                            >
-                                 Generate random code
-                            </button>
-                        </div>
-
-                        <input
-                            type="text"
-                            name="code"
-                            placeholder="e.g. BOGO50"
-                            value={formData.code}
-                            onChange={handleChange}
-                            required
-                        />
-                    </div>
+            {isAutomaticMethod && (
+                <section className="discount-shopify-section">
+                    <h4>Automatic discount details</h4>
 
                     <div className="discount-form-group">
-                        <label>Title (optional)</label>
+                        <label>Title *</label>
                         <input
                             type="text"
                             name="title"
-                            placeholder="e.g. Buy 2 Get 1 Free"
                             value={formData.title}
                             onChange={handleChange}
+                            placeholder="e.g. Buy 2 Get 1 Free"
+                            required
                         />
+                        <small>
+                            Customers will see this in their cart and at checkout.
+                        </small>
                     </div>
-                </>
-            ) : (
-                <div className="discount-form-group">
-                    <label>Title *</label>
-                    <input
-                        type="text"
-                        name="title"
-                        placeholder="e.g. Buy 2 Get 1 Free"
-                        value={formData.title}
-                        onChange={handleChange}
-                        required
-                    />
-                </div>
+                </section>
             )}
 
-            {/* Notice */}
+            {isCodeMethod && (
+                <section className="discount-shopify-section">
+                    <h4>
+                        <Users size={17} /> Influencer coupons
+                    </h4>
+
+                    <div className="discount-form-row">
+                        <div className="discount-form-group">
+                            <label>Campaign *</label>
+
+                            <input
+                                type="text"
+                                name="title"
+                                value={formData.title}
+                                onChange={handleChange}
+                                placeholder="Buy 2 Get 1 Free"
+                                required
+                            />
+                        </div>
+
+                        <div className="discount-form-group">
+                            <label>Coupon code prefix *</label>
+
+                            <input
+                                type="text"
+                                value={codePrefix}
+                                maxLength={20}
+                                onChange={(e) =>
+                                    setCodePrefix(
+                                        e.target.value
+                                            .replace(/[^a-zA-Z0-9]/g, "")
+                                            .toUpperCase()
+                                    )
+                                }
+                                placeholder="e.g. DMC"
+                                required
+                            />
+                        </div>
+                    </div>
+
+                    {renderDiscountedValueSection()}
+
+                    <div className="discount-form-group">
+                        <label>Search influencers *</label>
+
+                        <input
+                            type="search"
+                            value={influencerSearch}
+                            onChange={(e) =>
+                                setInfluencerSearch(e.target.value)
+                            }
+                            placeholder="Search by name or email..."
+                        />
+                    </div>
+
+                    <div className="discount-influencer-toolbar">
+                        <span>
+                            {selectedIds.length} selected / {influencers.length} active
+                        </span>
+
+                        <button
+                            type="button"
+                            onClick={toggleAllInfluencers}
+                            disabled={
+                                influencerLoading ||
+                                !filteredInfluencers.length
+                            }
+                        >
+                            {allVisibleSelected
+                                ? "Clear visible"
+                                : "Select all visible"}
+                        </button>
+                    </div>
+
+                    {influencerError && (
+                        <div className="discount-form-feedback error">
+                            {influencerError}
+                        </div>
+                    )}
+
+                    <div className="discount-influencer-list">
+                        {influencerLoading ? (
+                            <p className="discount-influencer-empty">
+                                Loading active influencers...
+                            </p>
+                        ) : filteredInfluencers.length === 0 ? (
+                            <p className="discount-influencer-empty">
+                                No active influencers found.
+                            </p>
+                        ) : (
+                            filteredInfluencers.map((influencer) => {
+                                const id = getInfluencerId(influencer);
+
+                                const alreadyAssigned =
+                                    existingCouponByInfluencerId.has(id);
+
+                                const checked = selectedIds.includes(id);
+
+                                return (
+                                    <label
+                                        key={id}
+                                        className="discount-influencer-option"
+                                    >
+                                        <input
+                                            type="checkbox"
+                                            checked={checked}
+                                            disabled={alreadyAssigned}
+                                            onChange={() =>
+                                                toggleInfluencer(id)
+                                            }
+                                        />
+
+                                        <span>
+                                            <strong>
+                                                {influencer.name ||
+                                                    influencer.fullName}
+                                            </strong>
+
+                                            <small>
+                                                {influencer.email || ""}
+                                            </small>
+                                        </span>
+
+                                        {alreadyAssigned ? (
+                                            <span className="discount-influencer-status">
+                                                Already assigned
+                                            </span>
+                                        ) : checked ? (
+                                            <Check size={17} />
+                                        ) : null}
+                                    </label>
+                                );
+                            })
+                        )}
+                    </div>
+
+                    {codePreviews.length > 0 && (
+                        <div className="discount-code-preview">
+                            <h4>Generated coupon codes</h4>
+
+                            {codePreviews.map((item) => (
+                                <div
+                                    className="discount-code-preview-row"
+                                    key={item.influencerId}
+                                >
+                                    <span>{item.influencerName}</span>
+
+                                    <code>{item.couponCode}</code>
+                                </div>
+                            ))}
+                        </div>
+                    )}
+
+                    {hasDuplicateCodes && (
+                        <div className="discount-form-feedback error">
+                            Duplicate coupon codes found. Choose influencers
+                            with different first three letters or change prefix.
+                        </div>
+                    )}
+                </section>
+            )}
+
             <div className="discount-form-notice">
                 <Info size={18} />
                 <p>
                     {isCodeMethod
-                        ? "Customers must enter this code at checkout."
+                        ? "Each selected influencer will have a unique coupon code."
                         : "This discount will apply automatically when cart requirements are met."}
                 </p>
             </div>
 
-            {/* Customer buys */}
             <section className="discount-shopify-section">
                 <h4>Customer buys</h4>
 
@@ -726,25 +1281,22 @@ export default function BuyXGetYDiscountForm({
                             <label>Quantity *</label>
                             <input
                                 type="number"
-                                name="buysQuantity"
                                 min="1"
+                                name="buysQuantity"
                                 value={formData.buysQuantity}
                                 onChange={handleChange}
-                                required
                             />
                         </div>
                     ) : (
-                        <div className="discount-form-group discount-minimum-value">
+                        <div className="discount-form-group">
                             <label>Minimum purchase amount *</label>
                             <input
                                 type="number"
-                                name="buysAmount"
                                 min="0.01"
                                 step="0.01"
-                                placeholder="500"
+                                name="buysAmount"
                                 value={formData.buysAmount}
                                 onChange={handleChange}
-                                required
                             />
                         </div>
                     )}
@@ -757,9 +1309,7 @@ export default function BuyXGetYDiscountForm({
                             onChange={handleChange}
                         >
                             <option value="products">Specific products</option>
-                            <option value="collections">
-                                Specific collections
-                            </option>
+                            <option value="collections">Specific collections</option>
                         </select>
                     </div>
                 </div>
@@ -780,7 +1330,6 @@ export default function BuyXGetYDiscountForm({
                 {formData.buysItemsSource === "collections" ? (
                     <MultiSelectField
                         label="Collections"
-                        placeholder="Search Shopify collections"
                         items={buysCollections.items}
                         selectedItems={formData.buysSelectedItems}
                         onChange={(items) =>
@@ -790,20 +1339,20 @@ export default function BuyXGetYDiscountForm({
                             }))
                         }
                         search={formData.buysSearch}
-                        onSearch={(val) =>
-                            setFormData((prev) => ({ ...prev, buysSearch: val }))
+                        onSearch={(value) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                buysSearch: value,
+                            }))
                         }
                         loading={buysCollections.loading}
                         error={buysCollections.error}
                         pageInfo={buysCollections.pageInfo}
                         onLoadMore={buysCollections.loadMore}
-                        hasQuery={buysCollections.hasQuery}
-                        required
                     />
                 ) : (
                     <MultiSelectField
                         label="Products"
-                        placeholder="Search Shopify products"
                         items={buysProducts.items}
                         selectedItems={formData.buysSelectedItems}
                         onChange={(items) =>
@@ -813,37 +1362,32 @@ export default function BuyXGetYDiscountForm({
                             }))
                         }
                         search={formData.buysSearch}
-                        onSearch={(val) =>
-                            setFormData((prev) => ({ ...prev, buysSearch: val }))
+                        onSearch={(value) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                buysSearch: value,
+                            }))
                         }
                         loading={buysProducts.loading}
                         error={buysProducts.error}
                         pageInfo={buysProducts.pageInfo}
                         onLoadMore={buysProducts.loadMore}
-                        hasQuery={buysProducts.hasQuery}
-                        required
                     />
                 )}
             </section>
 
-            {/* Customer gets */}
             <section className="discount-shopify-section">
                 <h4>Customer gets</h4>
-                <p className="discount-field-help">
-                    Customers must add the quantity of items specified below to
-                    their cart.
-                </p>
 
                 <div className="discount-form-row">
                     <div className="discount-form-group">
                         <label>Quantity *</label>
                         <input
                             type="number"
-                            name="getsQuantity"
                             min="1"
+                            name="getsQuantity"
                             value={formData.getsQuantity}
                             onChange={handleChange}
-                            required
                         />
                     </div>
 
@@ -855,9 +1399,7 @@ export default function BuyXGetYDiscountForm({
                             onChange={handleChange}
                         >
                             <option value="products">Specific products</option>
-                            <option value="collections">
-                                Specific collections
-                            </option>
+                            <option value="collections">Specific collections</option>
                         </select>
                     </div>
                 </div>
@@ -865,7 +1407,6 @@ export default function BuyXGetYDiscountForm({
                 {formData.getsItemsSource === "collections" ? (
                     <MultiSelectField
                         label="Collections"
-                        placeholder="Search Shopify collections"
                         items={getsCollections.items}
                         selectedItems={formData.getsSelectedItems}
                         onChange={(items) =>
@@ -875,20 +1416,20 @@ export default function BuyXGetYDiscountForm({
                             }))
                         }
                         search={formData.getsSearch}
-                        onSearch={(val) =>
-                            setFormData((prev) => ({ ...prev, getsSearch: val }))
+                        onSearch={(value) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                getsSearch: value,
+                            }))
                         }
                         loading={getsCollections.loading}
                         error={getsCollections.error}
                         pageInfo={getsCollections.pageInfo}
                         onLoadMore={getsCollections.loadMore}
-                        hasQuery={getsCollections.hasQuery}
-                        required
                     />
                 ) : (
                     <MultiSelectField
                         label="Products"
-                        placeholder="Search Shopify products"
                         items={getsProducts.items}
                         selectedItems={formData.getsSelectedItems}
                         onChange={(items) =>
@@ -898,119 +1439,22 @@ export default function BuyXGetYDiscountForm({
                             }))
                         }
                         search={formData.getsSearch}
-                        onSearch={(val) =>
-                            setFormData((prev) => ({ ...prev, getsSearch: val }))
+                        onSearch={(value) =>
+                            setFormData((prev) => ({
+                                ...prev,
+                                getsSearch: value,
+                            }))
                         }
                         loading={getsProducts.loading}
                         error={getsProducts.error}
-                        pageInfo={getsCollections.pageInfo}
+                        pageInfo={getsProducts.pageInfo}
                         onLoadMore={getsProducts.loadMore}
-                        hasQuery={getsProducts.hasQuery}
-                        required
                     />
                 )}
             </section>
 
-            {/* At a discounted value */}
-            <section className="discount-shopify-section">
-                <h4>At a discounted value</h4>
+            {isAutomaticMethod && renderDiscountedValueSection()}
 
-                <div className="discount-radio-group">
-                    <label className="discount-radio-option">
-                        <input
-                            type="radio"
-                            name="discountedValueType"
-                            value="percentage"
-                            checked={formData.discountedValueType === "percentage"}
-                            onChange={handleChange}
-                        />
-                        Percentage
-                    </label>
-
-                    <label className="discount-radio-option">
-                        <input
-                            type="radio"
-                            name="discountedValueType"
-                            value="amount"
-                            checked={formData.discountedValueType === "amount"}
-                            onChange={handleChange}
-                        />
-                        Amount off each
-                    </label>
-
-                    <label className="discount-radio-option">
-                        <input
-                            type="radio"
-                            name="discountedValueType"
-                            value="free"
-                            checked={formData.discountedValueType === "free"}
-                            onChange={handleChange}
-                        />
-                        Free
-                    </label>
-                </div>
-
-                {formData.discountedValueType === "percentage" && (
-                    <div className="discount-form-group discount-minimum-value">
-                        <label>Customer gets discount percentage *</label>
-                        <div className="discount-input-with-symbol">
-                            <input
-                                type="number"
-                                name="getsPercentage"
-                                min="0.01"
-                                max="100"
-                                step="0.01"
-                                value={formData.getsPercentage}
-                                onChange={handleChange}
-                                required
-                            />
-                            <span>%</span>
-                        </div>
-                    </div>
-                )}
-
-                {formData.discountedValueType === "amount" && (
-                    <div className="discount-form-group discount-minimum-value">
-                        <label>Amount off each *</label>
-                        <input
-                            type="number"
-                            name="getsAmountOffEach"
-                            min="0.01"
-                            step="0.01"
-                            placeholder="100"
-                            value={formData.getsAmountOffEach}
-                            onChange={handleChange}
-                            required
-                        />
-                    </div>
-                )}
-
-                <div className="discount-form-group">
-                    <label className="discount-checkbox">
-                        <input
-                            type="checkbox"
-                            name="hasMaxUsesPerOrder"
-                            checked={formData.hasMaxUsesPerOrder}
-                            onChange={handleChange}
-                        />
-                        Set a maximum number of uses per order
-                    </label>
-
-                    {formData.hasMaxUsesPerOrder && (
-                        <input
-                            type="number"
-                            name="maxUsesPerOrder"
-                            min="1"
-                            placeholder="e.g. 2"
-                            value={formData.maxUsesPerOrder}
-                            onChange={handleChange}
-                            required
-                        />
-                    )}
-                </div>
-            </section>
-
-            {/* Eligibility */}
             <div className="discount-form-group">
                 <label>Eligibility</label>
                 <select
@@ -1024,7 +1468,6 @@ export default function BuyXGetYDiscountForm({
                 </select>
             </div>
 
-            {/* Maximum discount uses */}
             <div className="discount-form-group">
                 <label>Maximum discount uses</label>
 
@@ -1035,18 +1478,16 @@ export default function BuyXGetYDiscountForm({
                         checked={formData.limitTotalUses}
                         onChange={handleChange}
                     />
-                    Limit number of times this discount can be used in total
+                    Limit total uses
                 </label>
 
                 {formData.limitTotalUses && (
                     <input
                         type="number"
-                        name="usageLimit"
                         min="1"
-                        placeholder="Total uses limit"
+                        name="usageLimit"
                         value={formData.usageLimit}
                         onChange={handleChange}
-                        required
                     />
                 )}
 
@@ -1059,47 +1500,28 @@ export default function BuyXGetYDiscountForm({
                     />
                     Limit to one use per customer
                 </label>
-                <p className="discount-field-help">
-                    Tracked by email or phone number used at checkout.
-                </p>
             </div>
 
-            {/* Combinations */}
             <div className="discount-form-group">
                 <label>Combinations</label>
 
-                <label className="discount-checkbox">
-                    <input
-                        type="checkbox"
-                        name="combinesWithProductDiscounts"
-                        checked={formData.combinesWithProductDiscounts}
-                        onChange={handleChange}
-                    />
-                    Combine with product discounts
-                </label>
-
-                <label className="discount-checkbox">
-                    <input
-                        type="checkbox"
-                        name="combinesWithOrderDiscounts"
-                        checked={formData.combinesWithOrderDiscounts}
-                        onChange={handleChange}
-                    />
-                    Combine with order discounts
-                </label>
-
-                <label className="discount-checkbox">
-                    <input
-                        type="checkbox"
-                        name="combinesWithShippingDiscounts"
-                        checked={formData.combinesWithShippingDiscounts}
-                        onChange={handleChange}
-                    />
-                    Combine with shipping discounts
-                </label>
+                {[
+                    ["combinesWithProductDiscounts", "Product discounts"],
+                    ["combinesWithOrderDiscounts", "Order discounts"],
+                    ["combinesWithShippingDiscounts", "Shipping discounts"],
+                ].map(([name, label]) => (
+                    <label className="discount-checkbox" key={name}>
+                        <input
+                            type="checkbox"
+                            name={name}
+                            checked={formData[name]}
+                            onChange={handleChange}
+                        />
+                        Combine with {label.toLowerCase()}
+                    </label>
+                ))}
             </div>
 
-            {/* Schedule */}
             <section className="discount-shopify-section">
                 <h4>Schedule</h4>
 
@@ -1108,9 +1530,8 @@ export default function BuyXGetYDiscountForm({
                         <label>Start date *</label>
                         <input
                             type="datetime-local"
-                            name="startsAt"
                             value={startsAt}
-                            onChange={(event) => setStartsAt(event.target.value)}
+                            onChange={(e) => setStartsAt(e.target.value)}
                             required
                         />
                     </div>
@@ -1130,8 +1551,8 @@ export default function BuyXGetYDiscountForm({
                             <input
                                 type="datetime-local"
                                 name="endsAt"
-                                value={formData.endsAt}
                                 min={startsAt}
+                                value={formData.endsAt}
                                 onChange={handleChange}
                             />
                         )}
@@ -1139,9 +1560,7 @@ export default function BuyXGetYDiscountForm({
                 </div>
             </section>
 
-            {/* Sales channel access */}
             <div className="discount-form-group">
-                <label>Sales channel access</label>
                 <label className="discount-checkbox">
                     <input
                         type="checkbox"
@@ -1153,18 +1572,23 @@ export default function BuyXGetYDiscountForm({
                 </label>
             </div>
 
-            {/* Tags */}
             <div className="discount-form-group">
                 <label>Tags</label>
+
                 <div className="discount-tag-entry">
                     <input
-                        type="text"
                         name="tagsInput"
-                        placeholder="Add tags (press Enter)"
                         value={formData.tagsInput}
                         onChange={handleChange}
-                        onKeyDown={handleTagKeyDown}
+                        onKeyDown={(e) => {
+                            if (e.key === "Enter" || e.key === ",") {
+                                e.preventDefault();
+                                commitTag();
+                            }
+                        }}
+                        placeholder="Add tags"
                     />
+
                     <button
                         type="button"
                         onClick={commitTag}
@@ -1174,31 +1598,27 @@ export default function BuyXGetYDiscountForm({
                     </button>
                 </div>
 
-                {formData.tags.length > 0 && (
-                    <div className="discount-selected-chips">
-                        {formData.tags.map((tag) => (
-                            <span key={tag} className="discount-selected-chip">
-                                {tag}
-                                <button
-                                    type="button"
-                                    onClick={() => handleRemoveTag(tag)}
-                                    aria-label={`Remove ${tag}`}
-                                >
-                                    ×
-                                </button>
-                            </span>
-                        ))}
-                    </div>
-                )}
+                <div className="discount-selected-chips">
+                    {formData.tags.map((tag) => (
+                        <span className="discount-selected-chip" key={tag}>
+                            {tag}
+                            <button
+                                type="button"
+                                onClick={() => removeTag(tag)}
+                            >
+                                ×
+                            </button>
+                        </span>
+                    ))}
+                </div>
             </div>
 
-            {/* Footer */}
             <div className="discount-form-footer">
                 <button
                     type="button"
                     className="discount-cancel-btn"
                     onClick={onBack}
-                    disabled={loading}
+                    disabled={isLoading}
                 >
                     Back
                 </button>
@@ -1206,9 +1626,13 @@ export default function BuyXGetYDiscountForm({
                 <button
                     type="submit"
                     className="discount-continue-btn"
-                    disabled={loading}
+                    disabled={
+                        isLoading ||
+                        (isCodeMethod &&
+                            (!selectedIds.length || hasDuplicateCodes))
+                    }
                 >
-                    {loading ? "Saving..." : "Save discount"}
+                    {isLoading ? "Saving..." : "Save discount"}
                 </button>
             </div>
         </form>

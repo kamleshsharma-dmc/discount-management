@@ -2,11 +2,7 @@
 import { useState } from "react";
 
 import CreateDiscountSelector from "./create";
-
-import BasicDiscountForm from "./forms/BasicDiscountForm";
-import BxgyDiscountForm from "./forms/BxgyDiscountForm";
-import FreeShippingForm from "./forms/FreeShippingForm";
-import AppDiscountForm from "./forms/AppDiscountForm";
+import CreateDiscountPage from "./CreateDiscountPage";
 
 export default function CreateDiscount() {
     const [showSelector, setShowSelector] = useState(true);
@@ -23,50 +19,22 @@ export default function CreateDiscount() {
         setShowSelector(true);
     };
 
-    const handleSubmit = async (payload) => {
+    // Create Discount API Handler
+    const handleSubmit = async (discountType, payload) => {
         try {
             setSubmitting(true);
 
-            console.log("Discount Type:", selectedType);
+            console.log("Discount Type:", discountType);
             console.log("Discount Payload:", payload);
 
-            // Yahan actual create discount API call add karna hai.
+            // Yahan existing create discount API call add hogi.
 
         } catch (error) {
             console.error("Create Discount Error:", error);
             alert(error.message || "Unable to create discount.");
+            throw error;
         } finally {
             setSubmitting(false);
-        }
-    };
-
-    const commonProps = {
-        discountType: selectedType,
-        onSubmit: handleSubmit,
-        onBack: handleBack,
-        loading: submitting,
-    };
-
-    const renderDiscountForm = () => {
-        switch (selectedType) {
-            case "DiscountCodeBasic":
-            case "DiscountAutomaticBasic":
-                return <BasicDiscountForm {...commonProps} />;
-
-            case "DiscountCodeBxgy":
-            case "DiscountAutomaticBxgy":
-                return <BxgyDiscountForm {...commonProps} />;
-
-            case "DiscountCodeFreeShipping":
-            case "DiscountAutomaticFreeShipping":
-                return <FreeShippingForm {...commonProps} />;
-
-            case "DiscountCodeApp":
-            case "DiscountAutomaticApp":
-                return <AppDiscountForm {...commonProps} />;
-
-            default:
-                return <p>Unsupported discount type.</p>;
         }
     };
 
@@ -83,7 +51,12 @@ export default function CreateDiscount() {
             {!showSelector && selectedType && (
                 <div className="create-discount-page-content">
 
-                    {renderDiscountForm()}
+                    <CreateDiscountPage
+                        discountType={selectedType}
+                        onBack={handleBack}
+                        onSubmit={handleSubmit}
+                        loading={submitting}
+                    />
 
                 </div>
             )}

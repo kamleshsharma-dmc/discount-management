@@ -3,6 +3,11 @@ import {
   getAvailableDiscountTypes,
 } from "../models/createDiscountModel.js";
 import { fetchDiscountFormOptions } from "../services/discountFormOptionsService.js";
+import {
+  createAutomaticBxgyDiscountService,
+  createBxgyDiscountWithCouponsService,
+} from "../services/createDiscountService.js";
+import InfluencerCoupon from "../models/InfluencerCoupon.js";
 
 const allowedTypes = [
   "amount_off_products",
@@ -88,7 +93,42 @@ export async function createShopifyDiscount(req, res) {
       });
     }
 
-    const result = await createDiscountOnShopify(discountType, input);
+    let result;
+
+    if (
+      discountType === "buy_x_get_y" &&
+      input.discountType === "DiscountCodeBxgy"
+    ) {
+      result = await createBxgyDiscountWithCouponsService(input);
+
+      const value =
+        input.customerGets?.value?.percentage !== undefined
+          ? Number(input.customerGets.value.percentage) * 100
+          : Number(
+              input.customerGets?.value?.discountAmount?.amount
+            );
+
+      await Promise.all(
+        (result.influencerCoupons || []).map((coupon) =>
+          InfluencerCoupon.create({
+            influencerId: coupon.influencerId,
+            couponCode: coupon.couponCode,
+            campaignName: input.title || "",
+            discountType: "buy_x_get_y",
+            discountValue: value,
+            shopifyDiscountId: result.discountId,
+            status: "Active",
+          })
+        )
+      );
+    } else if (
+      discountType === "buy_x_get_y" &&
+      input.discountType === "DiscountAutomaticBxgy"
+    ) {
+      result = await createAutomaticBxgyDiscountService(input);
+    } else {
+      result = await createDiscountOnShopify(discountType, input);
+    }
 
     return res.status(201).json({
       success: true,

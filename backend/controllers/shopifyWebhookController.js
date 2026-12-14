@@ -291,3 +291,70 @@ export async function handleOrderCreated(req, res) {
         });
     }
 }
+
+function buildDiscountIdCandidates(rawId) {
+  const clean = String(rawId || "").trim();
+  if (!clean) return [];
+
+  const numericMatch = clean.match(/(\d+)$/);
+  const numericId = numericMatch ? numericMatch[1] : clean;
+
+  return [
+    ...new Set([
+      clean,
+      numericId,
+      `gid://shopify/DiscountCodeNode/${numericId}`,
+      `gid://shopify/DiscountAutomaticNode/${numericId}`,
+    ]),
+  ];
+}
+
+export async function handleDiscountDeleted(req, res) {
+  try {
+    if (!Buffer.isBuffer(req.body)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid webhook body. Expected raw Buffer.",
+      });
+    }
+
+    const payload = JSON.parse(req.body.toString("utf8"));
+    const rawDiscountId =
+      payload?.id ??
+      payload?.admin_graphql_api_id ??
+      payload?.discount_id ??
+      "";
+
+    const idCandidates = buildDiscountIdCandidates(rawDiscountId);
+
+    if (idCandidates.length === 0) {
+      return res.status(400).json({
+        success: false,
+        message: "Discount ID missing in webhook payload.",
+      });
+    }
+
+    const [deletedCoupons, deletedAssignments] = await Promise.all([
+      InfluencerCoupon.deleteMany({
+        shopifyDiscountId: { $in: idCandidates },
+      }),
+      InfluencerDiscountAssignment.deleteMany({
+        shopifyDiscountId: { $in: idCandidates },
+      }),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      message: "Discount deleted from database.",
+      deletedCouponsCount: deletedCoupons.deletedCount ?? 0,
+      deletedAssignmentsCount: deletedAssignments.deletedCount ?? 0,
+    });
+  } catch (error) {
+    console.error("Shopify Discount Delete Webhook Error:", error);
+    return res.status(500).json({
+      success: false,
+      message: "Failed to process discount delete webhook.",
+      error: error.message,
+    });
+  }
+}

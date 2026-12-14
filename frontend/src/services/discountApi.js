@@ -135,3 +135,21 @@ export async function fetchDashboardDataApi() {
     discounts,
   };
 }
+
+
+export async function createDiscountApi(payload) {
+    const discountType =
+        payload?.discountType === "DiscountCodeBxgy" ||
+        payload?.discountType === "DiscountAutomaticBxgy"
+            ? "buy_x_get_y"
+            : payload?.discountType;
+
+    return request("discount-creation", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+            discountType,
+            input: payload,
+        }),
+    });
+}

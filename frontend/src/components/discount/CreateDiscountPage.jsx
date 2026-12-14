@@ -18,14 +18,22 @@ export default function CreateDiscountPage({
 }) {
     const [submitting, setSubmitting] = useState(false);
 
-    const handleSubmit = async (payload) => {
-        try {
-            setSubmitting(true);
-            await onSubmit?.(discountType, payload);
-        } finally {
-            setSubmitting(false);
-        }
-    };
+  const handleSubmit = async (payload) => {
+    try {
+        setSubmitting(true);
+
+        const actualDiscountType = payload.discountType || discountType;
+
+        const response = await onSubmit?.(
+            actualDiscountType,
+            payload
+        );
+
+        return response;
+    } finally {
+        setSubmitting(false);
+    }
+};
 
     const commonProps = {
         discountType,

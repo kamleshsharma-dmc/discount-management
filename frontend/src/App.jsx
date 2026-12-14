@@ -21,6 +21,7 @@ import {
   checkAdminSessionApi,
   loginAdminApi,
   logoutAdminApi,
+  createDiscountApi,
 } from "./services/discountApi";
 import {
   createInfluencerCampaignCouponsApi,
@@ -39,6 +40,8 @@ import BasicDiscountForm from "./components/discount/forms/BasicDiscountForm";
 import BxgyDiscountForm from "./components/discount/forms/BxgyDiscountForm";
 import FreeShippingForm from "./components/discount/forms/FreeShippingForm";
 import AppDiscountForm from "./components/discount/forms/AppDiscountForm";
+
+import CreateDiscountPage from "./components/discount/CreateDiscountPage";
 
 // Influencer Components
 import InfluencerList from "./components/influencer/InfluencerList";
@@ -760,65 +763,67 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
 
   const handleCancelCampaignEdit = () => setEditingCampaign(null);
 
-  const handleDiscountSubmit = async (payload) => {
-    if (selectedDiscountType !== "DiscountCodeBasic") {
-      console.log("Selected Discount:", selectedDiscountType);
-      console.log("Discount Payload:", payload);
-      return null;
-    }
-
+const handleDiscountSubmit = async (discountType, payload) => {
     setSubmitting(true);
+    setError("");
+
     try {
-      const result = await createInfluencerCampaignCouponsApi(payload);
-      const refreshError = await loadAll();
-      return { ...result, refreshError };
+        console.log("Selected Discount:", discountType);
+        console.log("Discount Payload:", payload);
+
+        let result;
+
+        switch (discountType) {
+            case "DiscountCodeBasic":
+                result = await createInfluencerCampaignCouponsApi(payload);
+                break;
+
+            case "DiscountCodeBxgy":
+            case "DiscountAutomaticBxgy":
+                result = await createDiscountApi({
+                    ...payload,
+                    discountType,
+                });
+                break;
+
+            default:
+                throw new Error(
+                    `Save API is not connected for ${discountType}.`
+                );
+        }
+
+        await loadAll();
+
+        showSuccessMessage(
+            result?.message || "Discount created successfully."
+        );
+
+        return result;
+
+    } catch (err) {
+        console.error("Discount Save Error:", err);
+        handleRequestError(err);
+        throw err;
+
     } finally {
-      setSubmitting(false);
+        setSubmitting(false);
     }
-  };
+};
 
   // ========================================
   // RENDER SELECTED DISCOUNT FORM
   // ========================================
 
-  const renderSelectedDiscountForm = () => {
-    const commonProps = {
-      discountType: selectedDiscountType,
-      onSubmit: handleDiscountSubmit,
-      onBack: handleDiscountBack,
-      loading: submitting,
-      editingCampaign,
-      onEditCampaign: handleEditCampaign,
-      editingCampaignId,
-      onCancelEdit: handleCancelCampaignEdit,
-    };
-
-    switch (selectedDiscountType) {
-      case "DiscountCodeBasic":
-      case "DiscountAutomaticBasic":
-        return (
-          <BasicDiscountForm
-            key={editingCampaign?.id || "create"}
-            {...commonProps}
-          />
-        );
-
-      case "DiscountCodeBxgy":
-      case "DiscountAutomaticBxgy":
-        return <BxgyDiscountForm {...commonProps} />;
-
-      case "DiscountCodeFreeShipping":
-      case "DiscountAutomaticFreeShipping":
-        return <FreeShippingForm {...commonProps} />;
-
-      case "DiscountCodeApp":
-      case "DiscountAutomaticApp":
-        return <AppDiscountForm {...commonProps} />;
-
-      default:
-        return <p>Unsupported discount type.</p>;
-    }
-  };
+ const renderSelectedDiscountForm = () => {
+  return (
+    <CreateDiscountPage
+      discountType={selectedDiscountType}
+      onSubmit={handleDiscountSubmit}
+      onBack={handleDiscountBack}
+      loading={submitting}
+    />
+  );
+};
 
   // ========================================
   // DASHBOARD UI
@@ -873,36 +878,36 @@ function Dashboard({ username, onLogout, onSessionExpired }) {
 
         {/* CREATE DISCOUNT */}
         <Route
-          path="/discounts-create"
-          element={
-            <>
-              {showDiscountSelector && (
-                <CreateDiscountSelector
-                  onClose={() => navigate("/discounts")}
-                  onContinue={(type) => {
-                    setSelectedDiscountType(type);
-                    setShowDiscountSelector(false);
-                    setSearchParams(
-                      (current) => {
-                        const next = new URLSearchParams(current);
-                        next.set("discountType", type);
-                        return next;
-                      },
-                      { replace: true }
-                    );
-                  }}
-                />
-              )}
+  path="/discounts-create"
+  element={
+    <>
+      {showDiscountSelector && (
+        <CreateDiscountSelector
+          onClose={() => navigate("/discounts")}
+          onContinue={(type) => {
+            setSelectedDiscountType(type);
+            setShowDiscountSelector(false);
 
-              {!showDiscountSelector &&
-                selectedDiscountType && (
-                  <div className="create-discount-page">
-                    {renderSelectedDiscountForm()}
-                  </div>
-                )}
-            </>
-          }
+            setSearchParams(
+              (current) => {
+                const next = new URLSearchParams(current);
+                next.set("discountType", type);
+                return next;
+              },
+              { replace: true }
+            );
+          }}
         />
+      )}
+
+      {!showDiscountSelector && selectedDiscountType && (
+        <div className="create-discount-page">
+          {renderSelectedDiscountForm()}
+        </div>
+      )}
+    </>
+  }
+/>
 
         {/* CAMPAIGN LIST */}
         <Route
