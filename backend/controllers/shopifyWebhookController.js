@@ -3,6 +3,7 @@ import crypto from "crypto";
 
 import InfluencerDiscountAssignment from "../models/InfluencerDiscountAssignment.js";
 import InfluencerOrder from "../models/InfluencerOrder.js";
+import InfluencerCoupon from "../models/InfluencerCoupon.js";
 
 // ========================================
 // VERIFY SHOPIFY WEBHOOK HMAC
@@ -311,6 +312,11 @@ function buildDiscountIdCandidates(rawId) {
 
 export async function handleDiscountDeleted(req, res) {
   try {
+     console.log("========== DISCOUNT DELETE WEBHOOK HIT ==========");
+    console.log("Topic:", req.headers["x-shopify-topic"]);
+    console.log("Shop:", req.headers["x-shopify-shop-domain"]);
+    console.log("Payload:", req.body.toString("utf8"));
+
     if (!Buffer.isBuffer(req.body)) {
       return res.status(400).json({
         success: false,
