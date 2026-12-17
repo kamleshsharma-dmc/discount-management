@@ -1,32 +1,5 @@
-# Environment files
-.env
-.env.*
-!.env.example
-
-# Backend
-backend/.env
-backend/.env.*
-
-# Frontend
-frontend/.env
-frontend/.env.*
-!frontend/.env.example
-!frontend/.env.production
-
-# Dependencies
 node_modules/
-backend/node_modules/
-frontend/node_modules/
-
-# Build files
+.env
+.env.local
 dist/
-dist-ssr/
-
-# Logs
-logs/
-*.log
-
-# Editor
-.vscode/
-.idea/
-.DS_Store
+build/
